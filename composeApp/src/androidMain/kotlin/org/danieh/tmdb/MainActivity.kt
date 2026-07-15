@@ -16,7 +16,8 @@ class MainActivity : ComponentActivity() {
             with(appScope) {
                 TheMovieApp(
                     popularMoviesViewModelFactory,
-                    movieDetailsViewModelFactory
+                    movieDetailsViewModelFactory,
+                    watchLaterViewModelFactory
                 )
             }
         }

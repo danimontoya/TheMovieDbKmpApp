@@ -9,3 +9,6 @@ object PopularMovies
 data class MovieDetails(
     val movieId: Int
 )
+
+@Serializable
+object WatchLater

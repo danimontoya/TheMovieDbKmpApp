@@ -21,6 +21,7 @@ class PopularMoviesViewModel(
     private val syncMoviesUseCase: suspend () -> Either<NetworkError, Unit>,
     private val syncGenresUseCase: suspend () -> Either<NetworkError, Unit>,
     observeMoviesUseCase: () -> Flow<List<Movie>>,
+    private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit,
     private val dispatchers: DispatcherProvider
 ) : ViewModel() {
 
@@ -61,6 +62,11 @@ class PopularMoviesViewModel(
             withContext(dispatchers.Default) { syncMoviesUseCase() }
                 .mapLeft { viewState.update { it.copy(isSyncMoviesError = true) } }
         }
+
+    fun onToggleWatchLater(movieId: Int, isWatchLater: Boolean) =
+        viewModelScope.launch {
+            withContext(dispatchers.Default) { toggleWatchLaterUseCase(movieId, isWatchLater) }
+        }
 }
 
 data class PopularMoviesViewState(
@@ -74,6 +80,7 @@ class PopularMoviesViewModelFactory(
     private val syncMoviesUseCase: suspend () -> Either<NetworkError, Unit>,
     private val syncGenresUseCase: suspend () -> Either<NetworkError, Unit>,
     private val observeMoviesUseCase: () -> Flow<List<Movie>>,
+    private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit,
     private val dispatchers: DispatcherProvider
 ) {
     internal fun create(): ViewModelProvider.Factory =
@@ -82,6 +89,7 @@ class PopularMoviesViewModelFactory(
                 syncMoviesUseCase = syncMoviesUseCase,
                 syncGenresUseCase = syncGenresUseCase,
                 observeMoviesUseCase = observeMoviesUseCase,
+                toggleWatchLaterUseCase = toggleWatchLaterUseCase,
                 dispatchers = dispatchers
             )
         }

@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -65,7 +67,8 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 @Composable
 fun MovieDetailsScreen(
     viewState: MovieDetailsViewState,
-    onBackButtonClicked: () -> Unit
+    onBackButtonClicked: () -> Unit,
+    onToggleWatchLater: (Boolean) -> Unit = {}
 ) = Scaffold(
     topBar = {
         TopAppBar(
@@ -79,6 +82,16 @@ fun MovieDetailsScreen(
                     )
                 }
 
+            },
+            actions = {
+                val isWatchLater = viewState.movie?.isWatchLater == true
+                IconButton(onClick = { onToggleWatchLater(!isWatchLater) }) {
+                    Icon(
+                        imageVector = if (isWatchLater) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                        contentDescription = "Toggle Watch Later",
+                        tint = Color.Black
+                    )
+                }
             }
         )
     }

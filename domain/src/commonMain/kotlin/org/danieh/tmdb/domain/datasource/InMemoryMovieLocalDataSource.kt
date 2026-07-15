@@ -41,5 +41,16 @@ class InMemoryMovieLocalDataSource(
             }
         }
 
+    override suspend fun setWatchLater(id: Int, isWatchLater: Boolean) =
+        _movies.update {
+            it.toMutableList().apply {
+                val index = indexOfFirst { movie -> movie.id == id }
+                if (index != -1) this[index] = this[index].copy(isWatchLater = isWatchLater)
+            }
+        }
+
+    override fun getWatchLaterMovies(): Flow<List<Movie>> =
+        _movies.asStateFlow().map { list -> list.filter { it.isWatchLater } }
+
     suspend fun cleanUpMovies() = _movies.update { emptyList() }
 }

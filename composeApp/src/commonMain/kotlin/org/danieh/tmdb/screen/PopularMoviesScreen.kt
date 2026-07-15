@@ -17,10 +17,14 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -47,9 +51,23 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 @Composable
 fun PopularMoviesScreen(
     viewState: PopularMoviesViewState,
-    onMovieClicked: (Int) -> Unit
+    onMovieClicked: (Int) -> Unit,
+    onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> },
+    onWatchLaterClicked: () -> Unit = {}
 ) = Scaffold(
-    topBar = { TopAppBar(title = { Text(text = "Popular Movies") }) }
+    topBar = {
+        TopAppBar(
+            title = { Text(text = "Popular Movies") },
+            actions = {
+                IconButton(onClick = onWatchLaterClicked) {
+                    Icon(
+                        imageVector = Icons.Filled.Bookmarks,
+                        contentDescription = "Watch Later"
+                    )
+                }
+            }
+        )
+    }
 ) { innerPadding ->
     Box(
         modifier = Modifier
@@ -61,7 +79,8 @@ fun PopularMoviesScreen(
             viewState.movies.isEmpty() -> Empty()
             else -> MoviesGridAdaptive(
                 movies = viewState.movies,
-                onMovieClick = onMovieClicked
+                onMovieClick = onMovieClicked,
+                onToggleWatchLater = onToggleWatchLater
             )
         }
     }
@@ -70,7 +89,8 @@ fun PopularMoviesScreen(
 @Composable
 fun MoviesGridAdaptive(
     movies: List<Movie>,
-    onMovieClick: (Int) -> Unit
+    onMovieClick: (Int) -> Unit,
+    onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> }
 ) = BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     val maxWidth = with(LocalDensity.current) { maxWidth }
 
@@ -84,6 +104,7 @@ fun MoviesGridAdaptive(
     MoviesGrid(
         movies = movies,
         onMovieClick = onMovieClick,
+        onToggleWatchLater = onToggleWatchLater,
         columns = columns
     )
 }
@@ -92,7 +113,8 @@ fun MoviesGridAdaptive(
 fun MoviesGrid(
     movies: List<Movie>,
     onMovieClick: (Int) -> Unit,
-    columns: Int
+    columns: Int,
+    onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> }
 ) = LazyVerticalGrid(
     modifier = Modifier.fillMaxWidth().padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -102,7 +124,8 @@ fun MoviesGrid(
         items(movies, key = { movie -> movie.id }) { movie ->
             MovieCard(
                 movie = movie,
-                onCardClick = { onMovieClick(movie.id) }
+                onCardClick = { onMovieClick(movie.id) },
+                onToggleWatchLater = { isWatchLater -> onToggleWatchLater(movie.id, isWatchLater) }
             )
         }
     })
@@ -151,23 +174,36 @@ fun Empty() =
 @Composable
 fun MovieCard(
     movie: Movie,
-    onCardClick: () -> Unit
+    onCardClick: () -> Unit,
+    onToggleWatchLater: (Boolean) -> Unit = {}
 ) = Card(
     modifier = Modifier.background(color = Color.Transparent),
     shape = RoundedCornerShape(8.dp),
     onClick = onCardClick
 ) {
     Column {
-        AsyncImage(
-            model = ImageRequest.Builder(LocalPlatformContext.current)
-                .data("$pictureBaseUrl${movie.posterPath}")
-                .build(),
-            contentDescription = movie.title,
-            contentScale = ContentScale.FillBounds,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp),
-        )
+        Box {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalPlatformContext.current)
+                    .data("$pictureBaseUrl${movie.posterPath}")
+                    .build(),
+                contentDescription = movie.title,
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp),
+            )
+            IconButton(
+                onClick = { onToggleWatchLater(!movie.isWatchLater) },
+                modifier = Modifier.align(Alignment.TopEnd)
+            ) {
+                Icon(
+                    imageVector = if (movie.isWatchLater) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                    contentDescription = "Toggle Watch Later",
+                    tint = Color.White
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(8.dp))
         val lineHeight = MaterialTheme.typography.bodyMedium.fontSize * 4 / 3
         Text(

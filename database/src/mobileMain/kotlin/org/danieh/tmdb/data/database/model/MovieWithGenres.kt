@@ -11,5 +11,10 @@ data class MovieWithGenres(
         entityColumn = "genreId",
         associateBy = Junction(MovieGenreCrossRefEntity::class)
     )
-    val genres: List<GenreEntity>
+    val genres: List<GenreEntity>,
+    @Relation(
+        parentColumn = "movieId",
+        entityColumn = "movieId"
+    )
+    val watchLater: List<WatchLaterEntity>
 )

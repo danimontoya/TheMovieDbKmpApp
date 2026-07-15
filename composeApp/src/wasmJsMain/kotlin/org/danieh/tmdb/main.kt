@@ -27,7 +27,8 @@ fun main() {
         ) {
             TheMovieApp(
                 popularMoviesViewModelFactory,
-                movieDetailsViewModelFactory
+                movieDetailsViewModelFactory,
+                watchLaterViewModelFactory
             )
         }
     }

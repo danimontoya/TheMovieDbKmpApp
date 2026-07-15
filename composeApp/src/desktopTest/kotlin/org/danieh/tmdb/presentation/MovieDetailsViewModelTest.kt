@@ -21,6 +21,7 @@ class MovieDetailsViewModelTest {
             movieId = 1,
             syncMovieDetailsUseCase = { Unit.right() },
             observeMovieDetailsUseCase = { flowOf(movie) },
+            toggleWatchLaterUseCase = { _, _ -> },
             dispatchers = testDispatcherProvider
         )
 

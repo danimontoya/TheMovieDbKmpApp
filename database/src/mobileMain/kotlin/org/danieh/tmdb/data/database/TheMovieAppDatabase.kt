@@ -8,13 +8,20 @@ import androidx.room.TypeConverters
 import org.danieh.tmdb.data.database.dao.GenreDao
 import org.danieh.tmdb.data.database.dao.MovieDao
 import org.danieh.tmdb.data.database.dao.MovieGenreCrossRefDao
+import org.danieh.tmdb.data.database.dao.WatchLaterDao
 import org.danieh.tmdb.data.database.model.GenreEntity
 import org.danieh.tmdb.data.database.model.MovieEntity
 import org.danieh.tmdb.data.database.model.MovieGenreCrossRefEntity
+import org.danieh.tmdb.data.database.model.WatchLaterEntity
 
 @Database(
-    entities = [MovieEntity::class, GenreEntity::class, MovieGenreCrossRefEntity::class],
-    version = 5,
+    entities = [
+        MovieEntity::class,
+        GenreEntity::class,
+        MovieGenreCrossRefEntity::class,
+        WatchLaterEntity::class
+    ],
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(RoomTypeConverters::class)
@@ -23,6 +30,7 @@ abstract class TheMovieAppDatabase : RoomDatabase() {
     abstract fun movieDao(): MovieDao
     abstract fun genreDao(): GenreDao
     abstract fun movieGenreCrossRefDao(): MovieGenreCrossRefDao
+    abstract fun watchLaterDao(): WatchLaterDao
 }
 
 // The Room compiler generates the `actual` implementations.

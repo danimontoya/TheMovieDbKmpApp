@@ -3,6 +3,7 @@ package org.danieh.tmdb
 import android.app.Application
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
+import org.danieh.tmdb.data.database.MIGRATION_5_6
 import org.danieh.tmdb.data.database.TheMovieAppDatabase
 import org.danieh.tmdb.data.database.datasource.RoomGenreLocalDataSource
 import org.danieh.tmdb.data.database.datasource.RoomMovieGenreCrossRefLocalDataSource
@@ -18,6 +19,7 @@ class TheMovieDbApp : Application() {
     private val database: TheMovieAppDatabase by lazy {
         getDatabaseBuilder(applicationContext)
             .fallbackToDestructiveMigrationOnDowngrade(true)
+            .addMigrations(MIGRATION_5_6)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
@@ -27,7 +29,7 @@ class TheMovieDbApp : Application() {
         super.onCreate()
         appScope = AppDIScope.invoke(
             databaseScope = DatabaseScope.invoke(
-                movieLocalDataSource = RoomMovieLocalDataSource(database.movieDao()),
+                movieLocalDataSource = RoomMovieLocalDataSource(database.movieDao(), database.watchLaterDao()),
                 movieGenreCrossRefLocalDataSource = RoomMovieGenreCrossRefLocalDataSource(database.movieGenreCrossRefDao()),
                 genreLocalDataSource = RoomGenreLocalDataSource(database.genreDao())
             )

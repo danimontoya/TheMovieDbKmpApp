@@ -4,6 +4,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import org.danieh.tmdb.data.database.MIGRATION_5_6
 import org.danieh.tmdb.data.database.TheMovieAppDatabase
 import org.danieh.tmdb.data.database.datasource.RoomGenreLocalDataSource
 import org.danieh.tmdb.data.database.datasource.RoomMovieGenreCrossRefLocalDataSource
@@ -15,6 +16,7 @@ fun MainViewController() = ComposeUIViewController {
     val database: TheMovieAppDatabase =
         getDatabaseBuilder()
             .fallbackToDestructiveMigrationOnDowngrade(true)
+            .addMigrations(MIGRATION_5_6)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
@@ -22,7 +24,7 @@ fun MainViewController() = ComposeUIViewController {
     with(
         AppDIScope.invoke(
             databaseScope = DatabaseScope.invoke(
-                movieLocalDataSource = RoomMovieLocalDataSource(database.movieDao()),
+                movieLocalDataSource = RoomMovieLocalDataSource(database.movieDao(), database.watchLaterDao()),
                 movieGenreCrossRefLocalDataSource = RoomMovieGenreCrossRefLocalDataSource(database.movieGenreCrossRefDao()),
                 genreLocalDataSource = RoomGenreLocalDataSource(database.genreDao())
             )
@@ -30,7 +32,8 @@ fun MainViewController() = ComposeUIViewController {
     ) {
         TheMovieApp(
             popularMoviesViewModelFactory,
-            movieDetailsViewModelFactory
+            movieDetailsViewModelFactory,
+            watchLaterViewModelFactory
         )
     }
 }

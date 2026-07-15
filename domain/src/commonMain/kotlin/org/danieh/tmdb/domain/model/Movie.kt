@@ -17,7 +17,8 @@ data class Movie(
     val title: String,
     val video: Boolean,
     val voteAverage: Double,
-    val voteCount: Int
+    val voteCount: Int,
+    val isWatchLater: Boolean = false
 )
 
 fun anyMovie(
@@ -35,7 +36,8 @@ fun anyMovie(
     title: String = "Kraven the Hunter",
     video: Boolean = false,
     voteAverage: Double = 6.5,
-    voteCount: Int = 671
+    voteCount: Int = 671,
+    isWatchLater: Boolean = false
 ) = Movie(
     id = id,
     adult = adult,
@@ -51,5 +53,6 @@ fun anyMovie(
     title = title,
     video = video,
     voteAverage = voteAverage,
-    voteCount = voteCount
+    voteCount = voteCount,
+    isWatchLater = isWatchLater
 )

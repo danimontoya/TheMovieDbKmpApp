@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Room/KSP-generated sources live under build/generated; lint shouldn't analyze them. -->
+    <issue id="all">
+        <ignore path="**/build/**" />
+    </issue>
+</lint>

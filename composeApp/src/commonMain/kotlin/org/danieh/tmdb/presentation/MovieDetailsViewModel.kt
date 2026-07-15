@@ -19,9 +19,10 @@ import org.danieh.tmdb.domain.model.Movie
 import org.danieh.tmdb.scope.DispatcherProvider
 
 class MovieDetailsViewModel(
-    movieId: Int,
+    private val movieId: Int,
     syncMovieDetailsUseCase: suspend (Int) -> Either<NetworkError, Unit>,
     observeMovieDetailsUseCase: (Int) -> Flow<Movie?>,
+    private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit,
     private val dispatchers: DispatcherProvider
 ) : ViewModel() {
 
@@ -43,6 +44,11 @@ class MovieDetailsViewModel(
                 }
             }.launchIn(viewModelScope)
     }
+
+    fun onToggleWatchLater(isWatchLater: Boolean) =
+        viewModelScope.launch {
+            withContext(dispatchers.Default) { toggleWatchLaterUseCase(movieId, isWatchLater) }
+        }
 }
 
 data class MovieDetailsViewState(
@@ -53,6 +59,7 @@ data class MovieDetailsViewState(
 class MovieDetailsViewModelFactory(
     private val syncMovieDetailsUseCase: suspend (Int) -> Either<NetworkError, Unit>,
     private val observeMovieDetailsUseCase: (Int) -> Flow<Movie?>,
+    private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit,
     private val dispatchers: DispatcherProvider
 ) {
     internal fun create(movieId: Int): ViewModelProvider.Factory =
@@ -61,6 +68,7 @@ class MovieDetailsViewModelFactory(
                 movieId = movieId,
                 syncMovieDetailsUseCase = syncMovieDetailsUseCase,
                 observeMovieDetailsUseCase = observeMovieDetailsUseCase,
+                toggleWatchLaterUseCase = toggleWatchLaterUseCase,
                 dispatchers = dispatchers
             )
         }

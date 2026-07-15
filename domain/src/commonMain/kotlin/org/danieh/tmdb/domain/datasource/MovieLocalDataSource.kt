@@ -11,4 +11,8 @@ interface MovieLocalDataSource {
     fun getMovieById(id: Int): Flow<Movie?>
 
     suspend fun updateMovie(id: Int, runtime: Int)
+
+    suspend fun setWatchLater(id: Int, isWatchLater: Boolean)
+
+    fun getWatchLaterMovies(): Flow<List<Movie>>
 }

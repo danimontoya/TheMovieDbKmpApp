@@ -87,6 +87,10 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+lint {
+    checkGeneratedSources = false
+}
+
 // Should be its own top level block. For convenience, add at the bottom of the file
 dependencies {
     add("kspAndroid", libs.roomCompiler)

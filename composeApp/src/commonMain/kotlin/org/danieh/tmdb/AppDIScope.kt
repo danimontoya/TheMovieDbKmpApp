@@ -6,11 +6,14 @@ import org.danieh.tmdb.domain.scope.DatabaseScope
 import org.danieh.tmdb.domain.scope.NetworkScope
 import org.danieh.tmdb.domain.usecase.observeAllMovies
 import org.danieh.tmdb.domain.usecase.observeMovieDetailsUseCase
+import org.danieh.tmdb.domain.usecase.observeWatchLaterMoviesUseCase
 import org.danieh.tmdb.domain.usecase.syncGenresUseCase
 import org.danieh.tmdb.domain.usecase.syncMovieDetailsUseCase
 import org.danieh.tmdb.domain.usecase.syncMoviesUseCase
+import org.danieh.tmdb.domain.usecase.toggleWatchLaterUseCase
 import org.danieh.tmdb.presentation.MovieDetailsViewModelFactory
 import org.danieh.tmdb.presentation.PopularMoviesViewModelFactory
+import org.danieh.tmdb.presentation.WatchLaterViewModelFactory
 import org.danieh.tmdb.scope.AppDispatcherProvider
 import org.danieh.tmdb.scope.ThreadingScope
 
@@ -18,6 +21,7 @@ interface AppDIScope {
 
     val popularMoviesViewModelFactory: PopularMoviesViewModelFactory
     val movieDetailsViewModelFactory: MovieDetailsViewModelFactory
+    val watchLaterViewModelFactory: WatchLaterViewModelFactory
 
     companion object {
         operator fun invoke(
@@ -31,6 +35,7 @@ interface AppDIScope {
                         syncMoviesUseCase = { syncMoviesUseCase() },
                         syncGenresUseCase = { syncGenresUseCase() },
                         observeMoviesUseCase = { observeAllMovies() },
+                        toggleWatchLaterUseCase = { id, isWatchLater -> toggleWatchLaterUseCase(id, isWatchLater) },
                         dispatchers = threadingScope.dispatchers
                     )
                 }
@@ -40,6 +45,16 @@ interface AppDIScope {
                     MovieDetailsViewModelFactory(
                         syncMovieDetailsUseCase = { movieId -> syncMovieDetailsUseCase(id = movieId) },
                         observeMovieDetailsUseCase = { movieId -> observeMovieDetailsUseCase(id = movieId) },
+                        toggleWatchLaterUseCase = { id, isWatchLater -> toggleWatchLaterUseCase(id, isWatchLater) },
+                        dispatchers = threadingScope.dispatchers
+                    )
+                }
+
+            override val watchLaterViewModelFactory: WatchLaterViewModelFactory =
+                context(threadingScope, databaseScope) {
+                    WatchLaterViewModelFactory(
+                        observeWatchLaterMoviesUseCase = { observeWatchLaterMoviesUseCase() },
+                        toggleWatchLaterUseCase = { id, isWatchLater -> toggleWatchLaterUseCase(id, isWatchLater) },
                         dispatchers = threadingScope.dispatchers
                     )
                 }

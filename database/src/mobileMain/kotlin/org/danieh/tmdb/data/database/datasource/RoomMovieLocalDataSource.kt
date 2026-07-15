@@ -3,13 +3,16 @@ package org.danieh.tmdb.data.database.datasource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.danieh.tmdb.data.database.dao.MovieDao
+import org.danieh.tmdb.data.database.dao.WatchLaterDao
+import org.danieh.tmdb.data.database.model.WatchLaterEntity
 import org.danieh.tmdb.data.database.model.toDatabase
 import org.danieh.tmdb.data.database.model.toDomain
 import org.danieh.tmdb.domain.datasource.MovieLocalDataSource
 import org.danieh.tmdb.domain.model.Movie
 
 class RoomMovieLocalDataSource(
-    private val movieDao: MovieDao
+    private val movieDao: MovieDao,
+    private val watchLaterDao: WatchLaterDao
 ) : MovieLocalDataSource {
 
     override suspend fun insertMovies(movies: List<Movie>) =
@@ -23,4 +26,10 @@ class RoomMovieLocalDataSource(
 
     override suspend fun updateMovie(id: Int, runtime: Int) =
         movieDao.updateMovie(id, runtime)
+
+    override suspend fun setWatchLater(id: Int, isWatchLater: Boolean) =
+        if (isWatchLater) watchLaterDao.insert(WatchLaterEntity(movieId = id)) else watchLaterDao.delete(id)
+
+    override fun getWatchLaterMovies(): Flow<List<Movie>> =
+        watchLaterDao.getWatchLaterMovies().map { moviesWithGenres -> moviesWithGenres.map { it.toDomain() } }
 }

@@ -8,12 +8,14 @@ import org.danieh.tmdb.domain.NetworkError
 import org.danieh.tmdb.domain.model.Movie
 import org.danieh.tmdb.presentation.MovieDetailsViewModelFactory
 import org.danieh.tmdb.presentation.PopularMoviesViewModelFactory
+import org.danieh.tmdb.presentation.WatchLaterViewModelFactory
 import org.danieh.tmdb.scope.ThreadingScope
 
 interface TestDIScope : AppDIScope {
 
     override val popularMoviesViewModelFactory: PopularMoviesViewModelFactory
     override val movieDetailsViewModelFactory: MovieDetailsViewModelFactory
+    override val watchLaterViewModelFactory: WatchLaterViewModelFactory
 
     companion object {
         operator fun invoke(
@@ -23,12 +25,15 @@ interface TestDIScope : AppDIScope {
             observeMoviesUseCaseResult: Flow<List<Movie>> = flowOf(emptyList()),
             syncMovieDetailsUseCaseResult: Either<NetworkError, Unit> = Unit.right(),
             observeMovieDetailsUseCaseResult: Flow<Movie?> = flowOf(null),
+            observeWatchLaterMoviesUseCaseResult: Flow<List<Movie>> = flowOf(emptyList()),
+            toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit = { _, _ -> },
         ): AppDIScope = object : AppDIScope {
             override val popularMoviesViewModelFactory: PopularMoviesViewModelFactory =
                 PopularMoviesViewModelFactory(
                     syncMoviesUseCase = { syncMoviesUseCaseResult },
                     syncGenresUseCase = { syncGenresUseCaseResult },
                     observeMoviesUseCase = { observeMoviesUseCaseResult },
+                    toggleWatchLaterUseCase = toggleWatchLaterUseCase,
                     dispatchers = threadingScope.dispatchers
                 )
 
@@ -36,6 +41,14 @@ interface TestDIScope : AppDIScope {
                 MovieDetailsViewModelFactory(
                     syncMovieDetailsUseCase = { syncMovieDetailsUseCaseResult },
                     observeMovieDetailsUseCase = { observeMovieDetailsUseCaseResult },
+                    toggleWatchLaterUseCase = toggleWatchLaterUseCase,
+                    dispatchers = threadingScope.dispatchers
+                )
+
+            override val watchLaterViewModelFactory: WatchLaterViewModelFactory =
+                WatchLaterViewModelFactory(
+                    observeWatchLaterMoviesUseCase = { observeWatchLaterMoviesUseCaseResult },
+                    toggleWatchLaterUseCase = toggleWatchLaterUseCase,
                     dispatchers = threadingScope.dispatchers
                 )
         }

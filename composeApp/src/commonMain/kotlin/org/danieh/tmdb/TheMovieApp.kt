@@ -16,15 +16,20 @@ import org.danieh.tmdb.presentation.MovieDetailsViewModel
 import org.danieh.tmdb.presentation.MovieDetailsViewModelFactory
 import org.danieh.tmdb.presentation.PopularMoviesViewModel
 import org.danieh.tmdb.presentation.PopularMoviesViewModelFactory
+import org.danieh.tmdb.presentation.WatchLaterViewModel
+import org.danieh.tmdb.presentation.WatchLaterViewModelFactory
 import org.danieh.tmdb.screen.MovieDetails
 import org.danieh.tmdb.screen.MovieDetailsScreen
 import org.danieh.tmdb.screen.PopularMovies
 import org.danieh.tmdb.screen.PopularMoviesScreen
+import org.danieh.tmdb.screen.WatchLater
+import org.danieh.tmdb.screen.WatchLaterScreen
 
 @Composable
 fun TheMovieApp(
     popularMoviesViewModelFactory: PopularMoviesViewModelFactory,
-    movieDetailsViewModelFactory: MovieDetailsViewModelFactory
+    movieDetailsViewModelFactory: MovieDetailsViewModelFactory,
+    watchLaterViewModelFactory: WatchLaterViewModelFactory
 ) = MaterialTheme {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -43,7 +48,9 @@ fun TheMovieApp(
                     viewState = viewModel.viewState.collectAsStateWithLifecycle().value,
                     onMovieClicked = { movieId ->
                         navController.navigate(route = MovieDetails(movieId))
-                    }
+                    },
+                    onToggleWatchLater = viewModel::onToggleWatchLater,
+                    onWatchLaterClicked = { navController.navigate(route = WatchLater) }
                 )
             }
             composable<MovieDetails> {
@@ -54,7 +61,21 @@ fun TheMovieApp(
                 )
                 MovieDetailsScreen(
                     viewState = viewModel.viewState.collectAsStateWithLifecycle().value,
-                    onBackButtonClicked = navController::navigateUp
+                    onBackButtonClicked = navController::navigateUp,
+                    onToggleWatchLater = viewModel::onToggleWatchLater
+                )
+            }
+            composable<WatchLater> {
+                val viewModel = viewModel<WatchLaterViewModel>(
+                    factory = watchLaterViewModelFactory.create()
+                )
+                WatchLaterScreen(
+                    viewState = viewModel.viewState.collectAsStateWithLifecycle().value,
+                    onMovieClicked = { movieId ->
+                        navController.navigate(route = MovieDetails(movieId))
+                    },
+                    onBackButtonClicked = navController::navigateUp,
+                    onToggleWatchLater = viewModel::onToggleWatchLater
                 )
             }
         }
