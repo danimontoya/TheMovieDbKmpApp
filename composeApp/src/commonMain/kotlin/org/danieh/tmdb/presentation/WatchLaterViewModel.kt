@@ -19,6 +19,8 @@ class WatchLaterViewModel(
     observeWatchLaterMoviesUseCase: () -> Flow<List<Movie>>,
     private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit,
     private val updateWatchLaterNoteUseCase: suspend (Int, String) -> Unit,
+    private val removeWatchLaterUseCase: suspend (List<Int>) -> Unit,
+    private val clearWatchLaterNotesUseCase: suspend (List<Int>) -> Unit,
     private val dispatchers: DispatcherProvider
 ) : ViewModel() {
 
@@ -47,17 +49,61 @@ class WatchLaterViewModel(
         viewModelScope.launch {
             withContext(dispatchers.Default) { updateWatchLaterNoteUseCase(movieId, note) }
         }
+
+    fun onEnterSelectionMode() =
+        viewState.update { it.copy(isSelectionMode = true) }
+
+    fun onExitSelectionMode() =
+        viewState.update { it.copy(isSelectionMode = false, selectedMovieIds = emptySet()) }
+
+    fun onMovieLongPressed(movieId: Int) =
+        viewState.update { it.copy(isSelectionMode = true, selectedMovieIds = it.selectedMovieIds + movieId) }
+
+    fun onMovieSelectionToggled(movieId: Int) =
+        viewState.update {
+            val selectedMovieIds = it.selectedMovieIds
+            it.copy(
+                selectedMovieIds = if (movieId in selectedMovieIds) {
+                    selectedMovieIds - movieId
+                } else {
+                    selectedMovieIds + movieId
+                }
+            )
+        }
+
+    fun onToggleSelectAll() =
+        viewState.update {
+            val allMovieIds = it.movies.map { movie -> movie.id }.toSet()
+            it.copy(selectedMovieIds = if (it.selectedMovieIds == allMovieIds) emptySet() else allMovieIds)
+        }
+
+    fun onRemoveSelected() =
+        viewModelScope.launch {
+            val movieIds = viewState.value.selectedMovieIds.toList()
+            withContext(dispatchers.Default) { removeWatchLaterUseCase(movieIds) }
+            viewState.update { it.copy(isSelectionMode = false, selectedMovieIds = emptySet()) }
+        }
+
+    fun onClearNotesForSelected() =
+        viewModelScope.launch {
+            val movieIds = viewState.value.selectedMovieIds.toList()
+            withContext(dispatchers.Default) { clearWatchLaterNotesUseCase(movieIds) }
+        }
 }
 
 data class WatchLaterViewState(
     val movies: List<Movie>,
     val isLoading: Boolean,
+    val isSelectionMode: Boolean = false,
+    val selectedMovieIds: Set<Int> = emptySet(),
 )
 
 class WatchLaterViewModelFactory(
     private val observeWatchLaterMoviesUseCase: () -> Flow<List<Movie>>,
     private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit,
     private val updateWatchLaterNoteUseCase: suspend (Int, String) -> Unit,
+    private val removeWatchLaterUseCase: suspend (List<Int>) -> Unit,
+    private val clearWatchLaterNotesUseCase: suspend (List<Int>) -> Unit,
     private val dispatchers: DispatcherProvider
 ) {
     internal fun create(): ViewModelProvider.Factory =
@@ -66,6 +112,8 @@ class WatchLaterViewModelFactory(
                 observeWatchLaterMoviesUseCase = observeWatchLaterMoviesUseCase,
                 toggleWatchLaterUseCase = toggleWatchLaterUseCase,
                 updateWatchLaterNoteUseCase = updateWatchLaterNoteUseCase,
+                removeWatchLaterUseCase = removeWatchLaterUseCase,
+                clearWatchLaterNotesUseCase = clearWatchLaterNotesUseCase,
                 dispatchers = dispatchers
             )
         }

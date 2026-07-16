@@ -77,7 +77,14 @@ fun TheMovieApp(
                     },
                     onBackButtonClicked = navController::navigateUp,
                     onToggleWatchLater = viewModel::onToggleWatchLater,
-                    onNoteChanged = viewModel::onNoteChanged
+                    onNoteChanged = viewModel::onNoteChanged,
+                    onEnterSelectionMode = viewModel::onEnterSelectionMode,
+                    onExitSelectionMode = viewModel::onExitSelectionMode,
+                    onMovieLongPressed = viewModel::onMovieLongPressed,
+                    onMovieSelectionToggled = viewModel::onMovieSelectionToggled,
+                    onToggleSelectAll = viewModel::onToggleSelectAll,
+                    onRemoveSelected = viewModel::onRemoveSelected,
+                    onClearNotesForSelected = viewModel::onClearNotesForSelected
                 )
             }
         }

@@ -4,9 +4,11 @@ import org.danieh.tmdb.data.network.KtorNetworkService
 import org.danieh.tmdb.data.network.httpClient
 import org.danieh.tmdb.domain.scope.DatabaseScope
 import org.danieh.tmdb.domain.scope.NetworkScope
+import org.danieh.tmdb.domain.usecase.clearWatchLaterNotesUseCase
 import org.danieh.tmdb.domain.usecase.observeAllMovies
 import org.danieh.tmdb.domain.usecase.observeMovieDetailsUseCase
 import org.danieh.tmdb.domain.usecase.observeWatchLaterMoviesUseCase
+import org.danieh.tmdb.domain.usecase.removeWatchLaterUseCase
 import org.danieh.tmdb.domain.usecase.syncGenresUseCase
 import org.danieh.tmdb.domain.usecase.syncMovieDetailsUseCase
 import org.danieh.tmdb.domain.usecase.syncMoviesUseCase
@@ -58,6 +60,8 @@ interface AppDIScope {
                         observeWatchLaterMoviesUseCase = { observeWatchLaterMoviesUseCase() },
                         toggleWatchLaterUseCase = { id, isWatchLater -> toggleWatchLaterUseCase(id, isWatchLater) },
                         updateWatchLaterNoteUseCase = { id, note -> updateWatchLaterNoteUseCase(id, note) },
+                        removeWatchLaterUseCase = { ids -> removeWatchLaterUseCase(ids) },
+                        clearWatchLaterNotesUseCase = { ids -> clearWatchLaterNotesUseCase(ids) },
                         dispatchers = threadingScope.dispatchers
                     )
                 }

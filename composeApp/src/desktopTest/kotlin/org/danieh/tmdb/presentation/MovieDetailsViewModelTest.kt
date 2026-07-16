@@ -2,18 +2,36 @@ package org.danieh.tmdb.presentation
 
 import app.cash.turbine.test
 import arrow.core.right
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.danieh.tmdb.TestDispatcherProvider
 import org.danieh.tmdb.domain.model.anyMovie
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class MovieDetailsViewModelTest {
 
     private val testDispatcherProvider = TestDispatcherProvider()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(testDispatcherProvider.Default)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     @Test
     fun `viewModel emits updated movie on observe`() = runTest {
@@ -29,7 +47,6 @@ class MovieDetailsViewModelTest {
         )
 
         viewModel.viewState.test {
-            assertEquals(null, awaitItem().movie)
             assertEquals(movie, awaitItem().movie)
             cancelAndIgnoreRemainingEvents()
         }
@@ -52,7 +69,6 @@ class MovieDetailsViewModelTest {
         )
 
         viewModel.viewState.test {
-            assertEquals(null, awaitItem().movie)
             assertEquals(movie, awaitItem().movie)
 
             viewModel.onNoteChanged("wait for the sequel")

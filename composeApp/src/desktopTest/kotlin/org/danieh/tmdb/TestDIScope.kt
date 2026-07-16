@@ -28,6 +28,8 @@ interface TestDIScope : AppDIScope {
             observeWatchLaterMoviesUseCaseResult: Flow<List<Movie>> = flowOf(emptyList()),
             toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit = { _, _ -> },
             updateWatchLaterNoteUseCase: suspend (Int, String) -> Unit = { _, _ -> },
+            removeWatchLaterUseCase: suspend (List<Int>) -> Unit = { _ -> },
+            clearWatchLaterNotesUseCase: suspend (List<Int>) -> Unit = { _ -> },
         ): AppDIScope = object : AppDIScope {
             override val popularMoviesViewModelFactory: PopularMoviesViewModelFactory =
                 PopularMoviesViewModelFactory(
@@ -52,6 +54,8 @@ interface TestDIScope : AppDIScope {
                     observeWatchLaterMoviesUseCase = { observeWatchLaterMoviesUseCaseResult },
                     toggleWatchLaterUseCase = toggleWatchLaterUseCase,
                     updateWatchLaterNoteUseCase = updateWatchLaterNoteUseCase,
+                    removeWatchLaterUseCase = removeWatchLaterUseCase,
+                    clearWatchLaterNotesUseCase = clearWatchLaterNotesUseCase,
                     dispatchers = threadingScope.dispatchers
                 )
         }

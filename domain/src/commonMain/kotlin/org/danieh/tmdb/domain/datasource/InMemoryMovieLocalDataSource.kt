@@ -60,5 +60,15 @@ class InMemoryMovieLocalDataSource(
             }
         }
 
+    override suspend fun removeWatchLater(ids: List<Int>) {
+        val idSet = ids.toSet()
+        _movies.update { list -> list.map { if (it.id in idSet) it.copy(isWatchLater = false) else it } }
+    }
+
+    override suspend fun clearWatchLaterNotes(ids: List<Int>) {
+        val idSet = ids.toSet()
+        _movies.update { list -> list.map { if (it.id in idSet) it.copy(watchLaterNote = "") else it } }
+    }
+
     suspend fun cleanUpMovies() = _movies.update { emptyList() }
 }

@@ -35,4 +35,10 @@ class RoomMovieLocalDataSource(
 
     override suspend fun setWatchLaterNote(id: Int, note: String) =
         watchLaterDao.updateNote(id, note)
+
+    override suspend fun removeWatchLater(ids: List<Int>) =
+        watchLaterDao.deleteAll(ids)
+
+    override suspend fun clearWatchLaterNotes(ids: List<Int>) =
+        watchLaterDao.clearNotes(ids)
 }

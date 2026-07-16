@@ -17,8 +17,14 @@ interface WatchLaterDao {
     @Query("DELETE FROM watch_later WHERE movieId = :movieId")
     suspend fun delete(movieId: Int)
 
+    @Query("DELETE FROM watch_later WHERE movieId IN (:movieIds)")
+    suspend fun deleteAll(movieIds: List<Int>)
+
     @Query("UPDATE watch_later SET note = :note WHERE movieId = :movieId")
     suspend fun updateNote(movieId: Int, note: String)
+
+    @Query("UPDATE watch_later SET note = '' WHERE movieId IN (:movieIds)")
+    suspend fun clearNotes(movieIds: List<Int>)
 
     @Transaction
     @Query("SELECT movies.* FROM movies INNER JOIN watch_later ON movies.movieId = watch_later.movieId")
