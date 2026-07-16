@@ -5,10 +5,13 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import org.danieh.tmdb.domain.model.Movie
 import org.danieh.tmdb.domain.model.anyMovie
 import org.danieh.tmdb.presentation.WatchLaterViewState
+import org.danieh.tmdb.screen.common.plus
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,6 +56,7 @@ fun WatchLaterScreen(
     onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> },
     onNoteChanged: (Int, String) -> Unit = { _, _ -> }
 ) = Scaffold(
+    contentWindowInsets = WindowInsets.safeDrawing,
     topBar = {
         TopAppBar(
             title = { Text(text = "Watch Later") },
@@ -66,31 +71,26 @@ fun WatchLaterScreen(
         )
     }
 ) { innerPadding ->
-    Box(
-        modifier = Modifier
-            .padding(innerPadding)
-            .fillMaxSize()
-    ) {
-        when {
-            viewState.isLoading -> LoadingScreen()
-            viewState.movies.isEmpty() -> WatchLaterEmpty()
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(viewState.movies, key = { movie -> movie.id }) { movie ->
-                    WatchLaterMovieRow(
-                        movie = movie,
-                        onMovieClick = { onMovieClicked(movie.id) },
-                        onToggleWatchLater = { isWatchLater ->
-                            onToggleWatchLater(
-                                movie.id,
-                                isWatchLater
-                            )
-                        },
-                        onNoteChanged = { note -> onNoteChanged(movie.id, note) }
-                    )
-                }
+    when {
+        viewState.isLoading -> LoadingScreen(modifier = Modifier.fillMaxSize().padding(innerPadding))
+        viewState.movies.isEmpty() -> WatchLaterEmpty(modifier = Modifier.fillMaxSize().padding(innerPadding))
+        else -> LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = innerPadding.plus(PaddingValues(16.dp)),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(viewState.movies, key = { movie -> movie.id }) { movie ->
+                WatchLaterMovieRow(
+                    movie = movie,
+                    onMovieClick = { onMovieClicked(movie.id) },
+                    onToggleWatchLater = { isWatchLater ->
+                        onToggleWatchLater(
+                            movie.id,
+                            isWatchLater
+                        )
+                    },
+                    onNoteChanged = { note -> onNoteChanged(movie.id, note) }
+                )
             }
         }
     }
@@ -164,9 +164,9 @@ fun WatchLaterMovieRow(
 }
 
 @Composable
-private fun WatchLaterEmpty() =
+private fun WatchLaterEmpty(modifier: Modifier = Modifier.fillMaxSize()) =
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
         Column(

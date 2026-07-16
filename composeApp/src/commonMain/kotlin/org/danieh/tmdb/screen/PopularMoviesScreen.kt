@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -45,6 +48,7 @@ import org.danieh.tmdb.data.network.pictureBaseUrl
 import org.danieh.tmdb.domain.model.Movie
 import org.danieh.tmdb.domain.model.anyMovie
 import org.danieh.tmdb.presentation.PopularMoviesViewState
+import org.danieh.tmdb.screen.common.plus
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +59,7 @@ fun PopularMoviesScreen(
     onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> },
     onWatchLaterClicked: () -> Unit = {}
 ) = Scaffold(
+    contentWindowInsets = WindowInsets.safeDrawing,
     topBar = {
         TopAppBar(
             title = { Text(text = "Popular Movies") },
@@ -69,20 +74,15 @@ fun PopularMoviesScreen(
         )
     }
 ) { innerPadding ->
-    Box(
-        modifier = Modifier
-            .padding(innerPadding)
-            .fillMaxSize()
-    ) {
-        when {
-            viewState.isLoading -> LoadingScreen()
-            viewState.movies.isEmpty() -> Empty()
-            else -> MoviesGridAdaptive(
-                movies = viewState.movies,
-                onMovieClick = onMovieClicked,
-                onToggleWatchLater = onToggleWatchLater
-            )
-        }
+    when {
+        viewState.isLoading -> LoadingScreen(modifier = Modifier.fillMaxSize().padding(innerPadding))
+        viewState.movies.isEmpty() -> Empty(modifier = Modifier.fillMaxSize().padding(innerPadding))
+        else -> MoviesGridAdaptive(
+            movies = viewState.movies,
+            onMovieClick = onMovieClicked,
+            onToggleWatchLater = onToggleWatchLater,
+            contentPadding = innerPadding.plus(PaddingValues(16.dp))
+        )
     }
 }
 
@@ -90,7 +90,8 @@ fun PopularMoviesScreen(
 fun MoviesGridAdaptive(
     movies: List<Movie>,
     onMovieClick: (Int) -> Unit,
-    onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> }
+    onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> },
+    contentPadding: PaddingValues = PaddingValues(16.dp)
 ) = BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     val maxWidth = with(LocalDensity.current) { maxWidth }
 
@@ -105,7 +106,8 @@ fun MoviesGridAdaptive(
         movies = movies,
         onMovieClick = onMovieClick,
         onToggleWatchLater = onToggleWatchLater,
-        columns = columns
+        columns = columns,
+        contentPadding = contentPadding
     )
 }
 
@@ -114,12 +116,14 @@ fun MoviesGrid(
     movies: List<Movie>,
     onMovieClick: (Int) -> Unit,
     columns: Int,
-    onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> }
+    onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> },
+    contentPadding: PaddingValues = PaddingValues(16.dp)
 ) = LazyVerticalGrid(
-    modifier = Modifier.fillMaxWidth().padding(16.dp),
+    modifier = Modifier.fillMaxWidth(),
     verticalArrangement = Arrangement.spacedBy(16.dp),
     horizontalArrangement = Arrangement.spacedBy(16.dp),
     columns = GridCells.Fixed(columns),
+    contentPadding = contentPadding,
     content = {
         items(movies, key = { movie -> movie.id }) { movie ->
             MovieCard(
@@ -131,9 +135,9 @@ fun MoviesGrid(
     })
 
 @Composable
-fun LoadingScreen() =
+fun LoadingScreen(modifier: Modifier = Modifier.fillMaxSize()) =
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -147,9 +151,9 @@ fun LoadingScreen() =
     }
 
 @Composable
-fun Empty() =
+fun Empty(modifier: Modifier = Modifier.fillMaxSize()) =
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
         Column(
