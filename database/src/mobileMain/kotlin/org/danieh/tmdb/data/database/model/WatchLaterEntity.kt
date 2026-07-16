@@ -15,5 +15,6 @@ import androidx.room.PrimaryKey
     ]
 )
 data class WatchLaterEntity(
-    @PrimaryKey val movieId: Int
+    @PrimaryKey val movieId: Int,
+    val note: String = ""
 )

@@ -17,6 +17,9 @@ interface WatchLaterDao {
     @Query("DELETE FROM watch_later WHERE movieId = :movieId")
     suspend fun delete(movieId: Int)
 
+    @Query("UPDATE watch_later SET note = :note WHERE movieId = :movieId")
+    suspend fun updateNote(movieId: Int, note: String)
+
     @Transaction
     @Query("SELECT movies.* FROM movies INNER JOIN watch_later ON movies.movieId = watch_later.movieId")
     fun getWatchLaterMovies(): Flow<List<MovieWithGenres>>

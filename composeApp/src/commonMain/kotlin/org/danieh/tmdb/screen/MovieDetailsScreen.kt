@@ -68,7 +68,8 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 fun MovieDetailsScreen(
     viewState: MovieDetailsViewState,
     onBackButtonClicked: () -> Unit,
-    onToggleWatchLater: (Boolean) -> Unit = {}
+    onToggleWatchLater: (Boolean) -> Unit = {},
+    onNoteChanged: (String) -> Unit = {}
 ) = Scaffold(
     topBar = {
         TopAppBar(
@@ -108,6 +109,14 @@ fun MovieDetailsScreen(
                 MoviePoster(it)
                 MovieTitle(it)
                 MovieOverview(it)
+                if (it.isWatchLater) {
+                    Spacer(modifier = Modifier.height(15.dp))
+                    WatchLaterNoteField(
+                        note = it.watchLaterNote,
+                        onNoteChanged = onNoteChanged,
+                        modifier = Modifier.padding(horizontal = 15.dp)
+                    )
+                }
             }
             MovieCast(viewState.cast)
         }

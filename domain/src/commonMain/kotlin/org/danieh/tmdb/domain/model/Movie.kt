@@ -18,7 +18,8 @@ data class Movie(
     val video: Boolean,
     val voteAverage: Double,
     val voteCount: Int,
-    val isWatchLater: Boolean = false
+    val isWatchLater: Boolean = false,
+    val watchLaterNote: String = ""
 )
 
 fun anyMovie(
@@ -37,7 +38,8 @@ fun anyMovie(
     video: Boolean = false,
     voteAverage: Double = 6.5,
     voteCount: Int = 671,
-    isWatchLater: Boolean = false
+    isWatchLater: Boolean = false,
+    watchLaterNote: String = ""
 ) = Movie(
     id = id,
     adult = adult,
@@ -54,5 +56,6 @@ fun anyMovie(
     video = video,
     voteAverage = voteAverage,
     voteCount = voteCount,
-    isWatchLater = isWatchLater
+    isWatchLater = isWatchLater,
+    watchLaterNote = watchLaterNote
 )

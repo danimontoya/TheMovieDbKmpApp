@@ -52,5 +52,13 @@ class InMemoryMovieLocalDataSource(
     override fun getWatchLaterMovies(): Flow<List<Movie>> =
         _movies.asStateFlow().map { list -> list.filter { it.isWatchLater } }
 
+    override suspend fun setWatchLaterNote(id: Int, note: String) =
+        _movies.update {
+            it.toMutableList().apply {
+                val index = indexOfFirst { movie -> movie.id == id }
+                if (index != -1) this[index] = this[index].copy(watchLaterNote = note)
+            }
+        }
+
     suspend fun cleanUpMovies() = _movies.update { emptyList() }
 }

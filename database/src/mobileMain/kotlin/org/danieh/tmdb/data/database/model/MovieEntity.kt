@@ -43,6 +43,7 @@ fun MovieWithGenres.toDomain() =
         voteAverage = movie.voteAverage,
         voteCount = movie.voteCount,
         isWatchLater = watchLater.isNotEmpty(),
+        watchLaterNote = watchLater.firstOrNull()?.note.orEmpty(),
     )
 
 fun List<GenreEntity>.toDomain(): List<Genre> =

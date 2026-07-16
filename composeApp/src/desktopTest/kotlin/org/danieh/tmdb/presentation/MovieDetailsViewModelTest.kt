@@ -2,7 +2,9 @@ package org.danieh.tmdb.presentation
 
 import app.cash.turbine.test
 import arrow.core.right
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import org.danieh.tmdb.TestDispatcherProvider
 import org.danieh.tmdb.domain.model.anyMovie
@@ -22,12 +24,40 @@ class MovieDetailsViewModelTest {
             syncMovieDetailsUseCase = { Unit.right() },
             observeMovieDetailsUseCase = { flowOf(movie) },
             toggleWatchLaterUseCase = { _, _ -> },
+            updateWatchLaterNoteUseCase = { _, _ -> },
             dispatchers = testDispatcherProvider
         )
 
         viewModel.viewState.test {
             assertEquals(null, awaitItem().movie)
             assertEquals(movie, awaitItem().movie)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `onNoteChanged updates the emitted movie's note`() = runTest {
+        val movie = anyMovie(id = 1, isWatchLater = true)
+        val movieFlow = MutableStateFlow(movie)
+
+        val viewModel = MovieDetailsViewModel(
+            movieId = 1,
+            syncMovieDetailsUseCase = { Unit.right() },
+            observeMovieDetailsUseCase = { movieFlow },
+            toggleWatchLaterUseCase = { _, _ -> },
+            updateWatchLaterNoteUseCase = { id, note ->
+                movieFlow.update { if (it.id == id) it.copy(watchLaterNote = note) else it }
+            },
+            dispatchers = testDispatcherProvider
+        )
+
+        viewModel.viewState.test {
+            assertEquals(null, awaitItem().movie)
+            assertEquals(movie, awaitItem().movie)
+
+            viewModel.onNoteChanged("wait for the sequel")
+
+            assertEquals("wait for the sequel", awaitItem().movie?.watchLaterNote)
             cancelAndIgnoreRemainingEvents()
         }
     }

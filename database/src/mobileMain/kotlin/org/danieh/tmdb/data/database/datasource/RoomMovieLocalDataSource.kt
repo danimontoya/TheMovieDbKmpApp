@@ -32,4 +32,7 @@ class RoomMovieLocalDataSource(
 
     override fun getWatchLaterMovies(): Flow<List<Movie>> =
         watchLaterDao.getWatchLaterMovies().map { moviesWithGenres -> moviesWithGenres.map { it.toDomain() } }
+
+    override suspend fun setWatchLaterNote(id: Int, note: String) =
+        watchLaterDao.updateNote(id, note)
 }

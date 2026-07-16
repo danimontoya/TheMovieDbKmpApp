@@ -11,6 +11,7 @@ import org.danieh.tmdb.domain.usecase.syncGenresUseCase
 import org.danieh.tmdb.domain.usecase.syncMovieDetailsUseCase
 import org.danieh.tmdb.domain.usecase.syncMoviesUseCase
 import org.danieh.tmdb.domain.usecase.toggleWatchLaterUseCase
+import org.danieh.tmdb.domain.usecase.updateWatchLaterNoteUseCase
 import org.danieh.tmdb.presentation.MovieDetailsViewModelFactory
 import org.danieh.tmdb.presentation.PopularMoviesViewModelFactory
 import org.danieh.tmdb.presentation.WatchLaterViewModelFactory
@@ -46,6 +47,7 @@ interface AppDIScope {
                         syncMovieDetailsUseCase = { movieId -> syncMovieDetailsUseCase(id = movieId) },
                         observeMovieDetailsUseCase = { movieId -> observeMovieDetailsUseCase(id = movieId) },
                         toggleWatchLaterUseCase = { id, isWatchLater -> toggleWatchLaterUseCase(id, isWatchLater) },
+                        updateWatchLaterNoteUseCase = { id, note -> updateWatchLaterNoteUseCase(id, note) },
                         dispatchers = threadingScope.dispatchers
                     )
                 }
@@ -55,6 +57,7 @@ interface AppDIScope {
                     WatchLaterViewModelFactory(
                         observeWatchLaterMoviesUseCase = { observeWatchLaterMoviesUseCase() },
                         toggleWatchLaterUseCase = { id, isWatchLater -> toggleWatchLaterUseCase(id, isWatchLater) },
+                        updateWatchLaterNoteUseCase = { id, note -> updateWatchLaterNoteUseCase(id, note) },
                         dispatchers = threadingScope.dispatchers
                     )
                 }

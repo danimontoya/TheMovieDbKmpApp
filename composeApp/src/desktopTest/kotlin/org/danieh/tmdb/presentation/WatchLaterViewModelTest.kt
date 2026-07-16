@@ -22,6 +22,7 @@ class WatchLaterViewModelTest {
         val viewModel = WatchLaterViewModel(
             observeWatchLaterMoviesUseCase = { flowOf(listOf(movie)) },
             toggleWatchLaterUseCase = { _, _ -> },
+            updateWatchLaterNoteUseCase = { _, _ -> },
             dispatchers = testDispatcherProvider
         )
 
@@ -46,6 +47,7 @@ class WatchLaterViewModelTest {
                     if (isWatchLater) list else list.filterNot { it.id == id }
                 }
             },
+            updateWatchLaterNoteUseCase = { _, _ -> },
             dispatchers = testDispatcherProvider
         )
 
@@ -56,6 +58,31 @@ class WatchLaterViewModelTest {
             viewModel.onToggleWatchLater(movieId = 1, isWatchLater = false)
 
             assertEquals(emptyList<Movie>(), awaitItem().movies)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `onNoteChanged updates the emitted movie's note`() = runTest {
+        val movie = anyMovie(id = 1, isWatchLater = true)
+        val movies = MutableStateFlow(listOf(movie))
+
+        val viewModel = WatchLaterViewModel(
+            observeWatchLaterMoviesUseCase = { movies },
+            toggleWatchLaterUseCase = { _, _ -> },
+            updateWatchLaterNoteUseCase = { id, note ->
+                movies.update { list -> list.map { if (it.id == id) it.copy(watchLaterNote = note) else it } }
+            },
+            dispatchers = testDispatcherProvider
+        )
+
+        viewModel.viewState.test {
+            assertEquals(true, awaitItem().isLoading)
+            assertEquals(listOf(movie), awaitItem().movies)
+
+            viewModel.onNoteChanged(movieId = 1, note = "recommended by Alex")
+
+            assertEquals(listOf("recommended by Alex"), awaitItem().movies.map { it.watchLaterNote })
             cancelAndIgnoreRemainingEvents()
         }
     }

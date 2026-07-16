@@ -62,7 +62,8 @@ fun TheMovieApp(
                 MovieDetailsScreen(
                     viewState = viewModel.viewState.collectAsStateWithLifecycle().value,
                     onBackButtonClicked = navController::navigateUp,
-                    onToggleWatchLater = viewModel::onToggleWatchLater
+                    onToggleWatchLater = viewModel::onToggleWatchLater,
+                    onNoteChanged = viewModel::onNoteChanged
                 )
             }
             composable<WatchLater> {
@@ -75,7 +76,8 @@ fun TheMovieApp(
                         navController.navigate(route = MovieDetails(movieId))
                     },
                     onBackButtonClicked = navController::navigateUp,
-                    onToggleWatchLater = viewModel::onToggleWatchLater
+                    onToggleWatchLater = viewModel::onToggleWatchLater,
+                    onNoteChanged = viewModel::onNoteChanged
                 )
             }
         }

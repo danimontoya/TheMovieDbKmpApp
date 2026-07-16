@@ -1,13 +1,24 @@
 package org.danieh.tmdb.screen
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -16,9 +27,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.danieh.tmdb.domain.model.Movie
 import org.danieh.tmdb.domain.model.anyMovie
 import org.danieh.tmdb.presentation.WatchLaterViewState
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -29,7 +49,8 @@ fun WatchLaterScreen(
     viewState: WatchLaterViewState,
     onMovieClicked: (Int) -> Unit,
     onBackButtonClicked: () -> Unit,
-    onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> }
+    onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> },
+    onNoteChanged: (Int, String) -> Unit = { _, _ -> }
 ) = Scaffold(
     topBar = {
         TopAppBar(
@@ -53,10 +74,90 @@ fun WatchLaterScreen(
         when {
             viewState.isLoading -> LoadingScreen()
             viewState.movies.isEmpty() -> WatchLaterEmpty()
-            else -> MoviesGridAdaptive(
-                movies = viewState.movies,
-                onMovieClick = onMovieClicked,
-                onToggleWatchLater = onToggleWatchLater
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(viewState.movies, key = { movie -> movie.id }) { movie ->
+                    WatchLaterMovieRow(
+                        movie = movie,
+                        onMovieClick = { onMovieClicked(movie.id) },
+                        onToggleWatchLater = { isWatchLater ->
+                            onToggleWatchLater(
+                                movie.id,
+                                isWatchLater
+                            )
+                        },
+                        onNoteChanged = { note -> onNoteChanged(movie.id, note) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WatchLaterMovieRow(
+    movie: Movie,
+    onMovieClick: () -> Unit,
+    onToggleWatchLater: (Boolean) -> Unit,
+    onNoteChanged: (String) -> Unit
+) = Card(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(8.dp),
+    onClick = onMovieClick
+) {
+    var isNotesExpanded by remember(movie.id) { mutableStateOf(movie.watchLaterNote.isNotEmpty()) }
+    val chevronRotation by animateFloatAsState(targetValue = if (isNotesExpanded) 180f else 0f)
+
+    Column(modifier = Modifier.padding(bottom = 12.dp)) {
+        Box {
+            MoviePoster(movie)
+            IconButton(
+                onClick = { onToggleWatchLater(false) },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 8.dp, end = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Bookmark,
+                    contentDescription = "Toggle Watch Later",
+                    tint = Color.White
+                )
+            }
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = movie.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = movie.releaseDate.toString(),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            IconButton(onClick = { isNotesExpanded = !isNotesExpanded }) {
+                Icon(
+                    imageVector = Icons.Filled.ExpandMore,
+                    contentDescription = if (isNotesExpanded) "Hide Notes" else "Show Notes",
+                    modifier = Modifier.graphicsLayer(rotationZ = chevronRotation)
+                )
+            }
+        }
+        AnimatedVisibility(visible = isNotesExpanded) {
+            WatchLaterNoteField(
+                note = movie.watchLaterNote,
+                onNoteChanged = onNoteChanged,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
         }
     }
@@ -99,7 +200,16 @@ private fun WatchLaterScreenEmptyPreview() = MaterialTheme {
 private fun WatchLaterScreenPreview() = MaterialTheme {
     WatchLaterScreen(
         viewState = WatchLaterViewState(
-            movies = listOf(anyMovie(id = 539972, isWatchLater = true)),
+            movies = listOf(
+                anyMovie(id = 539972, isWatchLater = true),
+                anyMovie(
+                    id = 539973,
+                    originalTitle = "Kraven the Hunter 2",
+                    title = "Kraven the Hunter 2",
+                    isWatchLater = true,
+                    watchLaterNote = "recommended by Alex, wait for the sequel first"
+                ),
+            ),
             isLoading = false
         ),
         onMovieClicked = {},

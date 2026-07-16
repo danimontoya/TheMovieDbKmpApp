@@ -17,3 +17,9 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
         )
     }
 }
+
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE watch_later ADD COLUMN note TEXT NOT NULL DEFAULT ''")
+    }
+}

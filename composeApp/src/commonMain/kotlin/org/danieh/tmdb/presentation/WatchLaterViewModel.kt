@@ -18,6 +18,7 @@ import org.danieh.tmdb.scope.DispatcherProvider
 class WatchLaterViewModel(
     observeWatchLaterMoviesUseCase: () -> Flow<List<Movie>>,
     private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit,
+    private val updateWatchLaterNoteUseCase: suspend (Int, String) -> Unit,
     private val dispatchers: DispatcherProvider
 ) : ViewModel() {
 
@@ -41,6 +42,11 @@ class WatchLaterViewModel(
         viewModelScope.launch {
             withContext(dispatchers.Default) { toggleWatchLaterUseCase(movieId, isWatchLater) }
         }
+
+    fun onNoteChanged(movieId: Int, note: String) =
+        viewModelScope.launch {
+            withContext(dispatchers.Default) { updateWatchLaterNoteUseCase(movieId, note) }
+        }
 }
 
 data class WatchLaterViewState(
@@ -51,6 +57,7 @@ data class WatchLaterViewState(
 class WatchLaterViewModelFactory(
     private val observeWatchLaterMoviesUseCase: () -> Flow<List<Movie>>,
     private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit,
+    private val updateWatchLaterNoteUseCase: suspend (Int, String) -> Unit,
     private val dispatchers: DispatcherProvider
 ) {
     internal fun create(): ViewModelProvider.Factory =
@@ -58,6 +65,7 @@ class WatchLaterViewModelFactory(
             WatchLaterViewModel(
                 observeWatchLaterMoviesUseCase = observeWatchLaterMoviesUseCase,
                 toggleWatchLaterUseCase = toggleWatchLaterUseCase,
+                updateWatchLaterNoteUseCase = updateWatchLaterNoteUseCase,
                 dispatchers = dispatchers
             )
         }

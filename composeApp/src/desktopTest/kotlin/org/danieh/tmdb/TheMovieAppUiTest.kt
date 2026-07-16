@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -120,6 +121,57 @@ class TheMovieAppUiTest {
 
         composeTestRule
             .onNodeWithText("Kraven the Hunter")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `editing a note on the Watch Later screen shows the typed text`() {
+        val movies = MutableStateFlow(listOf(movie))
+        val watchLaterDIScope = TestDIScope.invoke(
+            observeMoviesUseCaseResult = movies,
+            observeWatchLaterMoviesUseCaseResult = movies.map { list -> list.filter { it.isWatchLater } },
+            toggleWatchLaterUseCase = { id, isWatchLater ->
+                movies.update { list -> list.map { if (it.id == id) it.copy(isWatchLater = isWatchLater) else it } }
+            }
+        )
+        val lifecycleOwnerFake = LocalLifecycleOwnerFake()
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalLifecycleOwner provides lifecycleOwnerFake,
+            ) {
+                with(watchLaterDIScope) {
+                    TheMovieApp(
+                        popularMoviesViewModelFactory,
+                        movieDetailsViewModelFactory,
+                        watchLaterViewModelFactory
+                    )
+                }
+            }
+        }
+
+        composeTestRule.runOnIdle {
+            lifecycleOwnerFake.markResumed()
+        }
+
+        composeTestRule
+            .onNodeWithContentDescription("Toggle Watch Later")
+            .performClick()
+
+        composeTestRule
+            .onNodeWithContentDescription("Watch Later")
+            .performClick()
+
+        composeTestRule
+            .onNodeWithContentDescription("Show Notes")
+            .performClick()
+
+        composeTestRule
+            .onNodeWithText("My Notes")
+            .performTextInput("recommended by Alex")
+
+        composeTestRule
+            .onNodeWithText("recommended by Alex")
             .assertIsDisplayed()
     }
 }

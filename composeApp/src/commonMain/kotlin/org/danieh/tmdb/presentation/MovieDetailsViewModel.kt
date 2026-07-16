@@ -23,6 +23,7 @@ class MovieDetailsViewModel(
     syncMovieDetailsUseCase: suspend (Int) -> Either<NetworkError, Unit>,
     observeMovieDetailsUseCase: (Int) -> Flow<Movie?>,
     private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit,
+    private val updateWatchLaterNoteUseCase: suspend (Int, String) -> Unit,
     private val dispatchers: DispatcherProvider
 ) : ViewModel() {
 
@@ -49,6 +50,11 @@ class MovieDetailsViewModel(
         viewModelScope.launch {
             withContext(dispatchers.Default) { toggleWatchLaterUseCase(movieId, isWatchLater) }
         }
+
+    fun onNoteChanged(note: String) =
+        viewModelScope.launch {
+            withContext(dispatchers.Default) { updateWatchLaterNoteUseCase(movieId, note) }
+        }
 }
 
 data class MovieDetailsViewState(
@@ -60,6 +66,7 @@ class MovieDetailsViewModelFactory(
     private val syncMovieDetailsUseCase: suspend (Int) -> Either<NetworkError, Unit>,
     private val observeMovieDetailsUseCase: (Int) -> Flow<Movie?>,
     private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit,
+    private val updateWatchLaterNoteUseCase: suspend (Int, String) -> Unit,
     private val dispatchers: DispatcherProvider
 ) {
     internal fun create(movieId: Int): ViewModelProvider.Factory =
@@ -69,6 +76,7 @@ class MovieDetailsViewModelFactory(
                 syncMovieDetailsUseCase = syncMovieDetailsUseCase,
                 observeMovieDetailsUseCase = observeMovieDetailsUseCase,
                 toggleWatchLaterUseCase = toggleWatchLaterUseCase,
+                updateWatchLaterNoteUseCase = updateWatchLaterNoteUseCase,
                 dispatchers = dispatchers
             )
         }
