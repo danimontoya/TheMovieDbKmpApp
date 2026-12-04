@@ -27,7 +27,7 @@ val httpClient: HttpClient by lazy {
                     append(name = "accept", value = "application/json")
                     append(
                         name = "Authorization",
-                        value = "Bearer eyJh..blablabla - Add your key here"
+                        value = "Bearer $TMDB_API_TOKEN"
                     )
                 }.build()
             }

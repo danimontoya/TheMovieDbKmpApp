@@ -1,8 +1,9 @@
 package org.danieh.tmdb
 
 import androidx.compose.runtime.CompositionLocalProvider
+import arrow.core.right
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -89,6 +90,7 @@ class TheMovieAppUiTest {
             observeWatchLaterMoviesUseCaseResult = movies.map { list -> list.filter { it.isWatchLater } },
             toggleWatchLaterUseCase = { id, isWatchLater ->
                 movies.update { list -> list.map { if (it.id == id) it.copy(isWatchLater = isWatchLater) else it } }
+                Unit.right()
             }
         )
         val lifecycleOwnerFake = LocalLifecycleOwnerFake()
@@ -132,6 +134,7 @@ class TheMovieAppUiTest {
             observeWatchLaterMoviesUseCaseResult = movies.map { list -> list.filter { it.isWatchLater } },
             toggleWatchLaterUseCase = { id, isWatchLater ->
                 movies.update { list -> list.map { if (it.id == id) it.copy(isWatchLater = isWatchLater) else it } }
+                Unit.right()
             }
         )
         val lifecycleOwnerFake = LocalLifecycleOwnerFake()

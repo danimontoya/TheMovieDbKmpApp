@@ -27,10 +27,14 @@ kotlin {
         }
     }
 
-    androidLibrary {
+    android {
         namespace = "org.danieh.tmdb.data.database"
-        compileSdk = 36
-        minSdk = 31
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
+        minSdk = libs.versions.android.minSdk.get().toInt()
 
         withHostTestBuilder {
         }
@@ -43,7 +47,6 @@ kotlin {
     }
 
     listOf(
-        iosX64(),
         iosArm64(),
         iosSimulatorArm64()
     ).forEach { iosTarget ->
@@ -65,7 +68,7 @@ kotlin {
             implementation(libs.kotlin.test)
         }
 
-        val mobileMain by getting
+        val mobileMain = getByName("mobileMain")
         mobileMain.dependencies {
             implementation(libs.roomRuntime)
             implementation(libs.sqlite.bundled)
@@ -78,7 +81,6 @@ kotlin {
             }
         }
 
-        iosMain { dependsOn(mobileMain) }
     }
 
 }
@@ -95,6 +97,5 @@ lint {
 dependencies {
     add("kspAndroid", libs.roomCompiler)
     add("kspIosSimulatorArm64", libs.roomCompiler)
-    add("kspIosX64", libs.roomCompiler)
     add("kspIosArm64", libs.roomCompiler)
 }

@@ -49,7 +49,7 @@ import org.danieh.tmdb.domain.model.Movie
 import org.danieh.tmdb.domain.model.anyMovie
 import org.danieh.tmdb.presentation.PopularMoviesViewState
 import org.danieh.tmdb.screen.common.plus
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.Preview
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

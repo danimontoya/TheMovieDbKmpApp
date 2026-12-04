@@ -27,6 +27,9 @@ interface WatchLaterDao {
     suspend fun clearNotes(movieIds: List<Int>)
 
     @Transaction
-    @Query("SELECT movies.* FROM movies INNER JOIN watch_later ON movies.movieId = watch_later.movieId")
+    @Query(
+        "SELECT movies.* FROM movies INNER JOIN watch_later ON movies.movieId = watch_later.movieId " +
+            "ORDER BY watch_later.addedAt, watch_later.movieId"
+    )
     fun getWatchLaterMovies(): Flow<List<MovieWithGenres>>
 }

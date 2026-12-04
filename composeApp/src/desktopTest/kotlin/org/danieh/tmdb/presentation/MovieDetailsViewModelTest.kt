@@ -1,6 +1,7 @@
 package org.danieh.tmdb.presentation
 
 import app.cash.turbine.test
+import arrow.core.Either
 import arrow.core.right
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -11,6 +12,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.danieh.tmdb.TestDispatcherProvider
+import org.danieh.tmdb.domain.DatabaseError
 import org.danieh.tmdb.domain.model.anyMovie
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -41,8 +43,8 @@ class MovieDetailsViewModelTest {
             movieId = 1,
             syncMovieDetailsUseCase = { Unit.right() },
             observeMovieDetailsUseCase = { flowOf(movie) },
-            toggleWatchLaterUseCase = { _, _ -> },
-            updateWatchLaterNoteUseCase = { _, _ -> },
+            toggleWatchLaterUseCase = { _, _ -> Unit.right() },
+            updateWatchLaterNoteUseCase = { _, _ -> Unit.right() },
             dispatchers = testDispatcherProvider
         )
 
@@ -61,9 +63,10 @@ class MovieDetailsViewModelTest {
             movieId = 1,
             syncMovieDetailsUseCase = { Unit.right() },
             observeMovieDetailsUseCase = { movieFlow },
-            toggleWatchLaterUseCase = { _, _ -> },
+            toggleWatchLaterUseCase = { _, _ -> Unit.right() },
             updateWatchLaterNoteUseCase = { id, note ->
                 movieFlow.update { if (it.id == id) it.copy(watchLaterNote = note) else it }
+                Unit.right()
             },
             dispatchers = testDispatcherProvider
         )

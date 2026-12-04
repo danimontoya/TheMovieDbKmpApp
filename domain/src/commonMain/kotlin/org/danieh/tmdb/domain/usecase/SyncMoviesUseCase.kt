@@ -11,8 +11,8 @@ suspend fun syncMoviesUseCase(): Either<NetworkError, Unit> =
     networkScope.networkService.getPopularMovies()
         .map { movieList: List<Pair<Movie, List<Int>>> ->
             databaseScope.movieLocalDataSource.insertMovies(movieList.map { it.first })
-            movieList.map { (movie, genreIds) ->
-                genreIds.map { genreId ->
+            movieList.forEach { (movie, genreIds) ->
+                genreIds.forEach { genreId ->
                     databaseScope.movieGenreCrossRefLocalDataSource.insertMovieGenreIds(
                         movieId = movie.id,
                         genreId = genreId

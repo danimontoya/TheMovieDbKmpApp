@@ -3,6 +3,8 @@ package org.danieh.tmdb.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import arrow.core.Either
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
@@ -12,15 +14,16 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.danieh.tmdb.domain.DatabaseError
 import org.danieh.tmdb.domain.model.Movie
 import org.danieh.tmdb.scope.DispatcherProvider
 
 class WatchLaterViewModel(
     observeWatchLaterMoviesUseCase: () -> Flow<List<Movie>>,
-    private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit,
-    private val updateWatchLaterNoteUseCase: suspend (Int, String) -> Unit,
-    private val removeWatchLaterUseCase: suspend (List<Int>) -> Unit,
-    private val clearWatchLaterNotesUseCase: suspend (List<Int>) -> Unit,
+    private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Either<DatabaseError, Unit>,
+    private val updateWatchLaterNoteUseCase: suspend (Int, String) -> Either<DatabaseError, Unit>,
+    private val removeWatchLaterUseCase: suspend (List<Int>) -> Either<DatabaseError, Unit>,
+    private val clearWatchLaterNotesUseCase: suspend (List<Int>) -> Either<DatabaseError, Unit>,
     private val dispatchers: DispatcherProvider
 ) : ViewModel() {
 
@@ -33,7 +36,15 @@ class WatchLaterViewModel(
             .flowOn(dispatchers.Default)
             .onEach { movies ->
                 viewState.update {
-                    it.copy(movies = movies, isLoading = false)
+                    // Drop selected ids that are no longer in the list, and leave selection mode
+                    // once there is nothing left to select.
+                    val movieIds = movies.map { movie -> movie.id }.toSet()
+                    it.copy(
+                        movies = movies,
+                        isLoading = false,
+                        isSelectionMode = it.isSelectionMode && movies.isNotEmpty(),
+                        selectedMovieIds = it.selectedMovieIds intersect movieIds
+                    )
                 }
             }
             .catch { println("Error ${it.message}") }
@@ -43,11 +54,17 @@ class WatchLaterViewModel(
     fun onToggleWatchLater(movieId: Int, isWatchLater: Boolean) =
         viewModelScope.launch {
             withContext(dispatchers.Default) { toggleWatchLaterUseCase(movieId, isWatchLater) }
+                .onLeft { onDatabaseError() }
         }
 
+    /**
+     * The note field flushes its last edit when it leaves the screen, so the write must finish
+     * even if this ViewModel is cleared right after (e.g. on back navigation).
+     */
     fun onNoteChanged(movieId: Int, note: String) =
         viewModelScope.launch {
-            withContext(dispatchers.Default) { updateWatchLaterNoteUseCase(movieId, note) }
+            withContext(NonCancellable + dispatchers.Default) { updateWatchLaterNoteUseCase(movieId, note) }
+                .onLeft { onDatabaseError() }
         }
 
     fun onEnterSelectionMode() =
@@ -77,18 +94,34 @@ class WatchLaterViewModel(
             it.copy(selectedMovieIds = if (it.selectedMovieIds == allMovieIds) emptySet() else allMovieIds)
         }
 
-    fun onRemoveSelected() =
+    fun onRemoveSelected() {
+        val state = viewState.value
+        if (state.isRemoving || state.selectedMovieIds.isEmpty()) return
+        val movieIds = state.selectedMovieIds
+        viewState.update { it.copy(isRemoving = true) }
         viewModelScope.launch {
-            val movieIds = viewState.value.selectedMovieIds.toList()
-            withContext(dispatchers.Default) { removeWatchLaterUseCase(movieIds) }
-            viewState.update { it.copy(isSelectionMode = false, selectedMovieIds = emptySet()) }
+            withContext(dispatchers.Default) { removeWatchLaterUseCase(movieIds.toList()) }
+                .onLeft { onDatabaseError() }
+            // Only drop what was removed: anything selected while the remove ran stays selected.
+            viewState.update {
+                val remaining = it.selectedMovieIds - movieIds
+                it.copy(
+                    isRemoving = false,
+                    selectedMovieIds = remaining,
+                    isSelectionMode = it.isSelectionMode && remaining.isNotEmpty()
+                )
+            }
         }
+    }
 
     fun onClearNotesForSelected() =
         viewModelScope.launch {
             val movieIds = viewState.value.selectedMovieIds.toList()
             withContext(dispatchers.Default) { clearWatchLaterNotesUseCase(movieIds) }
+                .onLeft { onDatabaseError() }
         }
+
+    private fun onDatabaseError() = viewState.update { it.copy(isDatabaseError = true) }
 }
 
 data class WatchLaterViewState(
@@ -96,14 +129,16 @@ data class WatchLaterViewState(
     val isLoading: Boolean,
     val isSelectionMode: Boolean = false,
     val selectedMovieIds: Set<Int> = emptySet(),
+    val isRemoving: Boolean = false,
+    val isDatabaseError: Boolean = false,
 )
 
 class WatchLaterViewModelFactory(
     private val observeWatchLaterMoviesUseCase: () -> Flow<List<Movie>>,
-    private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit,
-    private val updateWatchLaterNoteUseCase: suspend (Int, String) -> Unit,
-    private val removeWatchLaterUseCase: suspend (List<Int>) -> Unit,
-    private val clearWatchLaterNotesUseCase: suspend (List<Int>) -> Unit,
+    private val toggleWatchLaterUseCase: suspend (Int, Boolean) -> Either<DatabaseError, Unit>,
+    private val updateWatchLaterNoteUseCase: suspend (Int, String) -> Either<DatabaseError, Unit>,
+    private val removeWatchLaterUseCase: suspend (List<Int>) -> Either<DatabaseError, Unit>,
+    private val clearWatchLaterNotesUseCase: suspend (List<Int>) -> Either<DatabaseError, Unit>,
     private val dispatchers: DispatcherProvider
 ) {
     internal fun create(): ViewModelProvider.Factory =

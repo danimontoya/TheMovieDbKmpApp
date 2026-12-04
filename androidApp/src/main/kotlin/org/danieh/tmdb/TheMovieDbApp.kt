@@ -5,6 +5,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import org.danieh.tmdb.data.database.MIGRATION_5_6
 import org.danieh.tmdb.data.database.MIGRATION_6_7
+import org.danieh.tmdb.data.database.MIGRATION_7_8
 import org.danieh.tmdb.data.database.TheMovieAppDatabase
 import org.danieh.tmdb.data.database.datasource.RoomGenreLocalDataSource
 import org.danieh.tmdb.data.database.datasource.RoomMovieGenreCrossRefLocalDataSource
@@ -20,7 +21,7 @@ class TheMovieDbApp : Application() {
     private val database: TheMovieAppDatabase by lazy {
         getDatabaseBuilder(applicationContext)
             .fallbackToDestructiveMigrationOnDowngrade(true)
-            .addMigrations(MIGRATION_5_6, MIGRATION_6_7)
+            .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()

@@ -21,7 +21,7 @@ import org.danieh.tmdb.data.database.model.WatchLaterEntity
         MovieGenreCrossRefEntity::class,
         WatchLaterEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 @TypeConverters(RoomTypeConverters::class)

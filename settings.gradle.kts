@@ -32,7 +32,10 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
+include(":androidApp")
 include(":composeApp")
+include(":desktopApp")
+include(":webApp")
 include(":domain")
 include(":network")
 include(":database")

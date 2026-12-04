@@ -1,6 +1,10 @@
 package org.danieh.tmdb.presentation
 
 import app.cash.turbine.test
+import arrow.core.Either
+import arrow.core.left
+import arrow.core.right
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +15,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.danieh.tmdb.TestDispatcherProvider
+import org.danieh.tmdb.domain.DatabaseError
 import org.danieh.tmdb.domain.model.Movie
 import org.danieh.tmdb.domain.model.anyMovie
 import kotlin.test.AfterTest
@@ -40,10 +45,10 @@ class WatchLaterViewModelTest {
 
         val viewModel = WatchLaterViewModel(
             observeWatchLaterMoviesUseCase = { flowOf(listOf(movie)) },
-            toggleWatchLaterUseCase = { _, _ -> },
-            updateWatchLaterNoteUseCase = { _, _ -> },
-            removeWatchLaterUseCase = { _ -> },
-            clearWatchLaterNotesUseCase = { _ -> },
+            toggleWatchLaterUseCase = { _, _ -> Unit.right() },
+            updateWatchLaterNoteUseCase = { _, _ -> Unit.right() },
+            removeWatchLaterUseCase = { _ -> Unit.right() },
+            clearWatchLaterNotesUseCase = { _ -> Unit.right() },
             dispatchers = testDispatcherProvider
         )
 
@@ -66,10 +71,11 @@ class WatchLaterViewModelTest {
                 movies.update { list ->
                     if (isWatchLater) list else list.filterNot { it.id == id }
                 }
+                Unit.right()
             },
-            updateWatchLaterNoteUseCase = { _, _ -> },
-            removeWatchLaterUseCase = { _ -> },
-            clearWatchLaterNotesUseCase = { _ -> },
+            updateWatchLaterNoteUseCase = { _, _ -> Unit.right() },
+            removeWatchLaterUseCase = { _ -> Unit.right() },
+            clearWatchLaterNotesUseCase = { _ -> Unit.right() },
             dispatchers = testDispatcherProvider
         )
 
@@ -90,12 +96,13 @@ class WatchLaterViewModelTest {
 
         val viewModel = WatchLaterViewModel(
             observeWatchLaterMoviesUseCase = { movies },
-            toggleWatchLaterUseCase = { _, _ -> },
+            toggleWatchLaterUseCase = { _, _ -> Unit.right() },
             updateWatchLaterNoteUseCase = { id, note ->
                 movies.update { list -> list.map { if (it.id == id) it.copy(watchLaterNote = note) else it } }
+                Unit.right()
             },
-            removeWatchLaterUseCase = { _ -> },
-            clearWatchLaterNotesUseCase = { _ -> },
+            removeWatchLaterUseCase = { _ -> Unit.right() },
+            clearWatchLaterNotesUseCase = { _ -> Unit.right() },
             dispatchers = testDispatcherProvider
         )
 
@@ -175,6 +182,7 @@ class WatchLaterViewModelTest {
             removeWatchLaterUseCase = { ids ->
                 removedIds = ids
                 movies.update { list -> list.filterNot { it.id in ids } }
+                Unit.right()
             }
         )
 
@@ -185,11 +193,13 @@ class WatchLaterViewModelTest {
             assertEquals(setOf(1), awaitItem().selectedMovieIds)
 
             viewModel.onRemoveSelected()
-            assertEquals(listOf(2), awaitItem().movies.map { it.id })
+            val state = expectMostRecentItem()
 
+            assertEquals(listOf(2), state.movies.map { it.id })
             assertEquals(listOf(1), removedIds)
-            assertEquals(false, viewModel.viewState.value.isSelectionMode)
-            assertEquals(emptySet<Int>(), viewModel.viewState.value.selectedMovieIds)
+            assertEquals(false, state.isSelectionMode)
+            assertEquals(emptySet<Int>(), state.selectedMovieIds)
+            assertEquals(false, state.isRemoving)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -205,6 +215,7 @@ class WatchLaterViewModelTest {
             clearWatchLaterNotesUseCase = { ids ->
                 clearedIds = ids
                 movies.update { list -> list.map { if (it.id in ids) it.copy(watchLaterNote = "") else it } }
+                Unit.right()
             }
         )
 
@@ -224,12 +235,67 @@ class WatchLaterViewModelTest {
         }
     }
 
+    @Test
+    fun `selection drops movies that leave the list and exits when the list is empty`() = runTest {
+        val movies = MutableStateFlow((1..3).map { anyMovie(id = it, isWatchLater = true) })
+        val viewModel = watchLaterViewModel(observeWatchLaterMoviesUseCase = { movies })
+        viewModel.onMovieLongPressed(movieId = 1)
+        viewModel.onMovieSelectionToggled(movieId = 2)
+
+        movies.update { list -> list.filterNot { it.id == 2 } }
+        assertEquals(setOf(1), viewModel.viewState.value.selectedMovieIds)
+        assertEquals(true, viewModel.viewState.value.isSelectionMode)
+
+        movies.update { emptyList() }
+        assertEquals(emptySet<Int>(), viewModel.viewState.value.selectedMovieIds)
+        assertEquals(false, viewModel.viewState.value.isSelectionMode)
+    }
+
+    @Test
+    fun `movies selected while a remove is running stay selected`() = runTest {
+        val movies = MutableStateFlow((1..3).map { anyMovie(id = it, isWatchLater = true) })
+        val removeGate = CompletableDeferred<Unit>()
+        val removeCalls = mutableListOf<List<Int>>()
+        val viewModel = watchLaterViewModel(
+            observeWatchLaterMoviesUseCase = { movies },
+            removeWatchLaterUseCase = { ids ->
+                removeCalls += ids
+                removeGate.await()
+                movies.update { list -> list.filterNot { it.id in ids } }
+                Unit.right()
+            }
+        )
+        viewModel.onMovieLongPressed(movieId = 1)
+
+        viewModel.onRemoveSelected()
+        assertEquals(true, viewModel.viewState.value.isRemoving)
+        viewModel.onRemoveSelected() // a second tap while removing is ignored
+        viewModel.onMovieSelectionToggled(movieId = 3)
+        removeGate.complete(Unit)
+
+        assertEquals(listOf(listOf(1)), removeCalls)
+        assertEquals(setOf(3), viewModel.viewState.value.selectedMovieIds)
+        assertEquals(true, viewModel.viewState.value.isSelectionMode)
+        assertEquals(false, viewModel.viewState.value.isRemoving)
+    }
+
+    @Test
+    fun `a failed database write is reported in the view state`() = runTest {
+        val viewModel = watchLaterViewModel(
+            toggleWatchLaterUseCase = { _, _ -> DatabaseError.UnknownError.left() }
+        )
+
+        viewModel.onToggleWatchLater(movieId = 1, isWatchLater = false)
+
+        assertEquals(true, viewModel.viewState.value.isDatabaseError)
+    }
+
     private fun watchLaterViewModel(
         observeWatchLaterMoviesUseCase: () -> Flow<List<Movie>> = { flowOf(emptyList()) },
-        toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit = { _, _ -> },
-        updateWatchLaterNoteUseCase: suspend (Int, String) -> Unit = { _, _ -> },
-        removeWatchLaterUseCase: suspend (List<Int>) -> Unit = { _ -> },
-        clearWatchLaterNotesUseCase: suspend (List<Int>) -> Unit = { _ -> },
+        toggleWatchLaterUseCase: suspend (Int, Boolean) -> Either<DatabaseError, Unit> = { _, _ -> Unit.right() },
+        updateWatchLaterNoteUseCase: suspend (Int, String) -> Either<DatabaseError, Unit> = { _, _ -> Unit.right() },
+        removeWatchLaterUseCase: suspend (List<Int>) -> Either<DatabaseError, Unit> = { _ -> Unit.right() },
+        clearWatchLaterNotesUseCase: suspend (List<Int>) -> Either<DatabaseError, Unit> = { _ -> Unit.right() },
     ) = WatchLaterViewModel(
         observeWatchLaterMoviesUseCase = observeWatchLaterMoviesUseCase,
         toggleWatchLaterUseCase = toggleWatchLaterUseCase,

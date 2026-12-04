@@ -16,5 +16,7 @@ import androidx.room.PrimaryKey
 )
 data class WatchLaterEntity(
     @PrimaryKey val movieId: Int,
-    val note: String = ""
+    val note: String = "",
+    /** Epoch millis when the movie was added; orders the watch later list. */
+    val addedAt: Long = 0L
 )

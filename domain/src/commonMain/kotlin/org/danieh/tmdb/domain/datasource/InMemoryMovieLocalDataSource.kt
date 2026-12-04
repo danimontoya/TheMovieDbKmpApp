@@ -15,9 +15,25 @@ class InMemoryMovieLocalDataSource(
 
     private val _movies: MutableStateFlow<List<Movie>> by lazy { MutableStateFlow(emptyList()) }
 
-    override suspend fun insertMovies(movies: List<Movie>) {
-        _movies.value += movies
-    }
+    /** Order in which movies were added to watch later, mirroring `watch_later.addedAt` in Room. */
+    private val watchLaterAddedAt = mutableMapOf<Int, Long>()
+    private var watchLaterSequence = 0L
+
+    /**
+     * Upserts by id, like Room's REPLACE on `movies`: a re-sync replaces the movie data but keeps
+     * the watch-later state, which in Room lives in its own `watch_later` table.
+     */
+    override suspend fun insertMovies(movies: List<Movie>) =
+        _movies.update { current ->
+            val currentById = current.associateBy { it.id }
+            val incomingById = movies.associateBy { it.id }.mapValues { (id, movie) ->
+                currentById[id]?.let { existing ->
+                    movie.copy(isWatchLater = existing.isWatchLater, watchLaterNote = existing.watchLaterNote)
+                } ?: movie
+            }
+            current.map { incomingById[it.id] ?: it } +
+                incomingById.values.filter { it.id !in currentById }
+        }
 
     override fun getAllMovies(): Flow<List<Movie>> =
         _movies.asStateFlow()
@@ -45,12 +61,28 @@ class InMemoryMovieLocalDataSource(
         _movies.update {
             it.toMutableList().apply {
                 val index = indexOfFirst { movie -> movie.id == id }
-                if (index != -1) this[index] = this[index].copy(isWatchLater = isWatchLater)
+                if (index == -1) return@apply
+                val movie = this[index]
+                this[index] = when {
+                    // Like Room's insert IGNORE: adding an already saved movie keeps its note and position.
+                    isWatchLater && movie.isWatchLater -> movie
+                    isWatchLater -> {
+                        watchLaterAddedAt[id] = ++watchLaterSequence
+                        movie.copy(isWatchLater = true)
+                    }
+                    // Like deleting the `watch_later` row: the note goes away with it.
+                    else -> {
+                        watchLaterAddedAt.remove(id)
+                        movie.copy(isWatchLater = false, watchLaterNote = "")
+                    }
+                }
             }
         }
 
     override fun getWatchLaterMovies(): Flow<List<Movie>> =
-        _movies.asStateFlow().map { list -> list.filter { it.isWatchLater } }
+        _movies.asStateFlow().map { list ->
+            list.filter { it.isWatchLater }.sortedBy { watchLaterAddedAt[it.id] ?: 0L }
+        }
 
     override suspend fun setWatchLaterNote(id: Int, note: String) =
         _movies.update {
@@ -62,7 +94,10 @@ class InMemoryMovieLocalDataSource(
 
     override suspend fun removeWatchLater(ids: List<Int>) {
         val idSet = ids.toSet()
-        _movies.update { list -> list.map { if (it.id in idSet) it.copy(isWatchLater = false) else it } }
+        idSet.forEach { watchLaterAddedAt.remove(it) }
+        _movies.update { list ->
+            list.map { if (it.id in idSet) it.copy(isWatchLater = false, watchLaterNote = "") else it }
+        }
     }
 
     override suspend fun clearWatchLaterNotes(ids: List<Int>) {
@@ -70,5 +105,8 @@ class InMemoryMovieLocalDataSource(
         _movies.update { list -> list.map { if (it.id in idSet) it.copy(watchLaterNote = "") else it } }
     }
 
-    suspend fun cleanUpMovies() = _movies.update { emptyList() }
+    suspend fun cleanUpMovies() {
+        watchLaterAddedAt.clear()
+        _movies.update { emptyList() }
+    }
 }

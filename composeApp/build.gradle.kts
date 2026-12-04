@@ -1,32 +1,34 @@
-import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 
 plugins {
-    alias(libs.plugins.androidApplication)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
-    alias(libs.plugins.composeHotReload)
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
-    compilerOptions {
-        freeCompilerArgs.add("-Xcontext-parameters")
-        freeCompilerArgs.add("-Xexpect-actual-classes")
-    }
 
+    android {
+        namespace = "org.danieh.tmdb.shared"
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
+        minSdk = libs.versions.android.minSdk.get().toInt()
 
-    androidTarget {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
+        }
+        androidResources {
+            enable = true
         }
     }
 
     listOf(
-        iosX64(),
         iosArm64(),
         iosSimulatorArm64()
     ).forEach { iosTarget ->
@@ -40,48 +42,16 @@ kotlin {
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
-        outputModuleName.set("composeApp")
-        browser {
-            val rootDirPath = project.rootDir.path
-            val projectDirPath = project.projectDir.path
-            commonWebpackConfig {
-                outputFileName = "composeApp.js"
-                devServer = (devServer ?: KotlinWebpackConfig.DevServer()).apply {
-                    static = (static ?: mutableListOf()).apply {
-                        // Serve sources to debug inside browser
-                        add(rootDirPath)
-                        add(projectDirPath)
-                    }
-                }
-            }
-        }
-        binaries.executable()
+        browser()
     }
 
     sourceSets {
-        val desktopMain by getting
-        val desktopTest by getting
+        val desktopMain = getByName("desktopMain")
+        val desktopTest = getByName("desktopTest")
 
         androidMain.dependencies {
-            implementation(projects.database)
-            implementation(compose.preview)
-            implementation(compose.uiTooling)
-            implementation(libs.androidx.activity.compose)
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.ktor.client.okhttp)
-            implementation(libs.roomRuntime)
-            implementation(libs.sqlite.bundled)
-        }
-        androidInstrumentedTest.dependencies {
-            implementation(libs.androidx.compose.uiTestManifest)
-            implementation(libs.androidx.espresso.core)
-            implementation(libs.androidx.lifecycle.runtimeTesting)
-            implementation(libs.androidx.navigation.testing)
-            implementation(libs.compose.testJunit)
-            implementation(libs.junit)
-            implementation(libs.kotlin.test)
-            implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.turbine)
         }
         iosMain.dependencies {
             implementation(projects.database)
@@ -93,15 +63,16 @@ kotlin {
             implementation(projects.domain)
             implementation(projects.network)
 
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.ui)
-            implementation(compose.components.resources)
-            implementation(compose.components.uiToolingPreview)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.ui)
+            implementation(libs.compose.components.resources)
+            implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.androidx.navigation.compose.jetbrains)
+            implementation(libs.androidx.navigationevent.compose.jetbrains)
             implementation(libs.arrow.core)
             implementation(libs.arrow.fx)
             implementation(libs.coil.compose)
@@ -115,12 +86,10 @@ kotlin {
 
         }
         commonTest.dependencies {
-            @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
-            implementation(compose.uiTest)
+            implementation(libs.compose.uiTest)
             implementation(libs.kotlin.test)
         }
         desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.ktor.client.okhttp)
         }
@@ -133,48 +102,8 @@ kotlin {
     }
 }
 
-android {
-    namespace = "org.danieh.tmdb"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
-
-    defaultConfig {
-        applicationId = "org.danieh.tmdb"
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-    packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
-    }
-    buildTypes {
-        getByName("release") {
-            isMinifyEnabled = false
-        }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-}
-
 dependencies {
-    debugImplementation(compose.uiTooling)
-}
-
-compose.desktop {
-    application {
-        mainClass = "org.danieh.tmdb.MainKt"
-
-        nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "org.danieh.tmdb"
-            packageVersion = "1.0.0"
-        }
-    }
+    androidRuntimeClasspath(libs.compose.uiTooling)
 }
 
 abstract class PrintKmpProjectDependenciesTask : DefaultTask() {
@@ -199,8 +128,7 @@ tasks.register<PrintKmpProjectDependenciesTask>("printKmpProjectDependencies") {
             if (projectDependencies.isNotEmpty()) {
                 lines += "Configuration: ${config.name}"
                 lines += projectDependencies.map {
-                    @Suppress("DEPRECATION")
-                    "  - project: ${it.dependencyProject.path}"
+                    "  - project: ${it.path}"
                 }
             }
         }

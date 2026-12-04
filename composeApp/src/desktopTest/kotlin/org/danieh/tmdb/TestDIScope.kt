@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.right
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import org.danieh.tmdb.domain.DatabaseError
 import org.danieh.tmdb.domain.NetworkError
 import org.danieh.tmdb.domain.model.Movie
 import org.danieh.tmdb.presentation.MovieDetailsViewModelFactory
@@ -26,10 +27,10 @@ interface TestDIScope : AppDIScope {
             syncMovieDetailsUseCaseResult: Either<NetworkError, Unit> = Unit.right(),
             observeMovieDetailsUseCaseResult: Flow<Movie?> = flowOf(null),
             observeWatchLaterMoviesUseCaseResult: Flow<List<Movie>> = flowOf(emptyList()),
-            toggleWatchLaterUseCase: suspend (Int, Boolean) -> Unit = { _, _ -> },
-            updateWatchLaterNoteUseCase: suspend (Int, String) -> Unit = { _, _ -> },
-            removeWatchLaterUseCase: suspend (List<Int>) -> Unit = { _ -> },
-            clearWatchLaterNotesUseCase: suspend (List<Int>) -> Unit = { _ -> },
+            toggleWatchLaterUseCase: suspend (Int, Boolean) -> Either<DatabaseError, Unit> = { _, _ -> Unit.right() },
+            updateWatchLaterNoteUseCase: suspend (Int, String) -> Either<DatabaseError, Unit> = { _, _ -> Unit.right() },
+            removeWatchLaterUseCase: suspend (List<Int>) -> Either<DatabaseError, Unit> = { _ -> Unit.right() },
+            clearWatchLaterNotesUseCase: suspend (List<Int>) -> Either<DatabaseError, Unit> = { _ -> Unit.right() },
         ): AppDIScope = object : AppDIScope {
             override val popularMoviesViewModelFactory: PopularMoviesViewModelFactory =
                 PopularMoviesViewModelFactory(

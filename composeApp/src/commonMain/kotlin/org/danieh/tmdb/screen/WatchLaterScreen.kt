@@ -51,11 +51,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationEventHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import org.danieh.tmdb.domain.model.Movie
 import org.danieh.tmdb.domain.model.anyMovie
 import org.danieh.tmdb.presentation.WatchLaterViewState
 import org.danieh.tmdb.screen.common.plus
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.Preview
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,6 +75,45 @@ fun WatchLaterScreen(
     onToggleSelectAll: () -> Unit = {},
     onRemoveSelected: () -> Unit = {},
     onClearNotesForSelected: () -> Unit = {}
+) {
+    // System back (and predictive back) cancels the selection instead of leaving the screen.
+    NavigationEventHandler(
+        state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+        isBackEnabled = viewState.isSelectionMode,
+        onBackCompleted = onExitSelectionMode
+    )
+
+    WatchLaterScaffold(
+        viewState = viewState,
+        onMovieClicked = onMovieClicked,
+        onBackButtonClicked = onBackButtonClicked,
+        onToggleWatchLater = onToggleWatchLater,
+        onNoteChanged = onNoteChanged,
+        onEnterSelectionMode = onEnterSelectionMode,
+        onExitSelectionMode = onExitSelectionMode,
+        onMovieLongPressed = onMovieLongPressed,
+        onMovieSelectionToggled = onMovieSelectionToggled,
+        onToggleSelectAll = onToggleSelectAll,
+        onRemoveSelected = onRemoveSelected,
+        onClearNotesForSelected = onClearNotesForSelected
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WatchLaterScaffold(
+    viewState: WatchLaterViewState,
+    onMovieClicked: (Int) -> Unit,
+    onBackButtonClicked: () -> Unit,
+    onToggleWatchLater: (Int, Boolean) -> Unit,
+    onNoteChanged: (Int, String) -> Unit,
+    onEnterSelectionMode: () -> Unit,
+    onExitSelectionMode: () -> Unit,
+    onMovieLongPressed: (Int) -> Unit,
+    onMovieSelectionToggled: (Int) -> Unit,
+    onToggleSelectAll: () -> Unit,
+    onRemoveSelected: () -> Unit,
+    onClearNotesForSelected: () -> Unit
 ) = Scaffold(
     contentWindowInsets = WindowInsets.safeDrawing,
     topBar = {
@@ -100,7 +142,7 @@ fun WatchLaterScreen(
                     }
                     IconButton(
                         onClick = onRemoveSelected,
-                        enabled = viewState.selectedMovieIds.isNotEmpty()
+                        enabled = viewState.selectedMovieIds.isNotEmpty() && !viewState.isRemoving
                     ) {
                         Icon(imageVector = Icons.Filled.DeleteSweep, contentDescription = "Remove selected")
                     }

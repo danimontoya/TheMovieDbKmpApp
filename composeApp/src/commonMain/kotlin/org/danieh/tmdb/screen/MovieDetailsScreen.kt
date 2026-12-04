@@ -64,7 +64,7 @@ import org.danieh.tmdb.presentation.MovieDetailsViewState
 import org.danieh.tmdb.screen.common.BigScreenAwareContent
 import org.danieh.tmdb.util.DateTimeFormatting.dateString
 import org.danieh.tmdb.util.DateTimeFormatting.hourMinuteString
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.Preview
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,7 +90,11 @@ fun MovieDetailsScreen(
             },
             actions = {
                 val isWatchLater = viewState.movie?.isWatchLater == true
-                IconButton(onClick = { onToggleWatchLater(!isWatchLater) }) {
+                // Disabled until the movie loads: before that we don't know whether it's saved.
+                IconButton(
+                    onClick = { onToggleWatchLater(!isWatchLater) },
+                    enabled = viewState.movie != null
+                ) {
                     Icon(
                         imageVector = if (isWatchLater) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                         contentDescription = "Toggle Watch Later",

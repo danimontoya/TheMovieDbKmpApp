@@ -2,6 +2,7 @@ package org.danieh.tmdb.data.database.datasource
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlin.time.Clock
 import org.danieh.tmdb.data.database.dao.MovieDao
 import org.danieh.tmdb.data.database.dao.WatchLaterDao
 import org.danieh.tmdb.data.database.model.WatchLaterEntity
@@ -28,7 +29,11 @@ class RoomMovieLocalDataSource(
         movieDao.updateMovie(id, runtime)
 
     override suspend fun setWatchLater(id: Int, isWatchLater: Boolean) =
-        if (isWatchLater) watchLaterDao.insert(WatchLaterEntity(movieId = id)) else watchLaterDao.delete(id)
+        if (isWatchLater) {
+            watchLaterDao.insert(WatchLaterEntity(movieId = id, addedAt = Clock.System.now().toEpochMilliseconds()))
+        } else {
+            watchLaterDao.delete(id)
+        }
 
     override fun getWatchLaterMovies(): Flow<List<Movie>> =
         watchLaterDao.getWatchLaterMovies().map { moviesWithGenres -> moviesWithGenres.map { it.toDomain() } }
