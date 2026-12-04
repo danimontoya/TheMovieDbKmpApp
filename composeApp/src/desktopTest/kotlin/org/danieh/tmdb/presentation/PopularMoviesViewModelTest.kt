@@ -22,7 +22,6 @@ class PopularMoviesViewModelTest {
 
     private val testDispatcherProvider = TestDispatcherProvider()
 
-    /** Records requested pages; each request waits on its own [CompletableDeferred] when [suspendPages] is set. */
     private class SyncMoviesFake(private val totalPages: Int = 3, private val suspendPages: Set<Int> = emptySet()) {
         val requestedPages = mutableListOf<Int>()
         val pending = mutableMapOf<Int, CompletableDeferred<Either<NetworkError, MoviesPage>>>()

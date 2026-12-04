@@ -40,8 +40,6 @@ class PopularMoviesViewModel(
 
     init {
         viewModelScope.launch {
-            // Before observing, so the pages of a previous session never show up: the list starts
-            // again from page 1. If this fails, those pages show until page 1 resets the ranking.
             withContext(dispatchers.Default) { keepFirstPopularPageUseCase() }
             observeMovies()
             syncGenres()
@@ -75,10 +73,6 @@ class PopularMoviesViewModel(
                 .onLeft { viewState.update { it.copy(isSyncMoviesError = true) } }
         }
 
-    /**
-     * Loads the page after the last one loaded. Ignored while a page is loading, once the last page
-     * is loaded or before page 1 finishes. On failure the list is kept and the next call retries.
-     */
     fun onLoadMore() {
         val state = viewState.value
         if (state.loadedPage == 0 || state.isLoadingMore || state.endReached) return
@@ -90,7 +84,6 @@ class PopularMoviesViewModel(
         }
     }
 
-    /** A failed local write while storing the page counts as a failed load (cancellation is rethrown). */
     private suspend fun syncPage(page: Int): Either<Unit, MoviesPage> =
         Either.catch { withContext(dispatchers.Default) { syncMoviesUseCase(page) } }
             .onLeft { println("Error syncing page $page: ${it.message}") }
@@ -113,7 +106,6 @@ data class PopularMoviesViewState(
     val isSyncMoviesError: Boolean,
     val isSyncGenresError: Boolean,
     val isDatabaseError: Boolean = false,
-    /** Last page synced successfully; 0 until page 1 finishes, which is when loading more starts. */
     val loadedPage: Int = 0,
     val isLoadingMore: Boolean = false,
     val endReached: Boolean = false,

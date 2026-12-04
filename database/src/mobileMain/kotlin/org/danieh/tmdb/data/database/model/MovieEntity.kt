@@ -23,7 +23,6 @@ data class MovieEntity(
     val video: Boolean,
     val voteAverage: Double,
     val voteCount: Int,
-    /** Position in TMDB's popular list; NULL hides the movie from it. */
     val popularRank: Int? = null
 )
 

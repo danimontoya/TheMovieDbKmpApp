@@ -52,7 +52,6 @@ data class NetworkMovie(
     val voteCount: Int
 )
 
-/** TMDB rejects `page` values above 500, whatever `total_pages` says. */
 internal const val MAX_POPULAR_PAGES = 500
 
 fun NetworkMovies.toDomain(): Either<Throwable, MoviesPage> =

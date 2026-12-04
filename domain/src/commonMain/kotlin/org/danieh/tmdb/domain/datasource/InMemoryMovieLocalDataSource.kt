@@ -12,10 +12,6 @@ class InMemoryMovieLocalDataSource(
     private val movieGenreCrossRefLocalDataSource: InMemoryMovieGenreCrossRefLocalDataSource
 ) : MovieLocalDataSource {
 
-    /**
-     * Movies plus their `popularRank` by id (mirroring the nullable `movies.popularRank` column in
-     * Room), kept in one state so the popular list never sees one updated without the other.
-     */
     private data class Store(val movies: List<Movie> = emptyList(), val popularRanks: Map<Int, Int> = emptyMap())
 
     private val store = MutableStateFlow(Store())

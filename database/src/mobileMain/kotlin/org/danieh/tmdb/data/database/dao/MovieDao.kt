@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MovieDao {
-    /** Insert-or-update by id: unlike REPLACE, it never deletes the row `watch_later` points to. */
     @Upsert
     suspend fun upsertMovies(movies: List<MovieEntity>)
 

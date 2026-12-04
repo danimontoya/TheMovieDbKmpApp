@@ -1,6 +1,5 @@
 package org.danieh.tmdb.domain.model
 
-/** One page of TMDB popular movies, each with its genre ids. */
 data class MoviesPage(
     val page: Int,
     val totalPages: Int,
@@ -9,7 +8,6 @@ data class MoviesPage(
     val hasMore: Boolean get() = page < totalPages
 
     companion object {
-        /** TMDB returns 20 results per page; used to compute the global rank of each movie. */
         const val PAGE_SIZE = 20
     }
 }

@@ -103,7 +103,6 @@ fun PopularMoviesScreen(
     }
 }
 
-/** Infinite scroll state for [MoviesGrid]; `null` disables loading more. */
 data class GridPagination(
     val isFirstPageLoaded: Boolean,
     val isLoadingMore: Boolean,
@@ -112,7 +111,6 @@ data class GridPagination(
     val onLoadMore: () -> Unit
 )
 
-/** Ask for the next page once the last visible movie is this close to the end of the list. */
 private const val LOAD_MORE_THRESHOLD = 6
 
 @Composable
@@ -155,10 +153,10 @@ fun MoviesGrid(
 
     if (pagination != null) {
         val onLoadMore by rememberUpdatedState(pagination.onLoadMore)
-        // Restarted when a page lands or fails, so it re-checks the position even if the user does
-        // not scroll (for example, when page 1 fits on screen or a page only brought duplicates). While there is an error,
-        // only the retry button loads more, to avoid a retry loop.
-        val canLoadMore = pagination.isFirstPageLoaded && !pagination.isLoadingMore && !pagination.isLoadMoreError && !pagination.endReached
+        val canLoadMore = pagination.isFirstPageLoaded &&
+            !pagination.isLoadingMore &&
+            !pagination.isLoadMoreError &&
+            !pagination.endReached
         LaunchedEffect(gridState, movies.size, canLoadMore) {
             if (!canLoadMore) return@LaunchedEffect
             snapshotFlow {

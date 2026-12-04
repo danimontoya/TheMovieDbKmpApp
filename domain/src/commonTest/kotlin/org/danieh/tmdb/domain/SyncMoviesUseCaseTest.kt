@@ -18,7 +18,6 @@ class SyncMoviesUseCaseTest {
 
     private val databaseScopeFake = DatabaseScopeFake()
 
-    /** Serves the given pages and records which ones were requested. */
     private class PagedNetworkServiceFake(private val pages: Map<Int, List<Int>>, private val totalPages: Int) :
         NetworkServiceFake() {
         val requestedPages = mutableListOf<Int>()
