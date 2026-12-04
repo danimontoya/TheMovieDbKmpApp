@@ -4,9 +4,11 @@ import org.danieh.tmdb.domain.model.Movie
 import kotlinx.coroutines.flow.Flow
 
 interface MovieLocalDataSource {
-    suspend fun insertMovies(movies: List<Movie>)
+    suspend fun insertPopularMovies(movies: List<Movie>, startRank: Int, resetRanking: Boolean)
 
-    fun getAllMovies(): Flow<List<Movie>>
+    suspend fun clearPopularRanksFrom(rank: Int)
+
+    fun getPopularMovies(): Flow<List<Movie>>
 
     fun getMovieById(id: Int): Flow<Movie?>
 

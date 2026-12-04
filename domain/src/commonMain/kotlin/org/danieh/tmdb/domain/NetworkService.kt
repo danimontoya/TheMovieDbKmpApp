@@ -3,13 +3,13 @@ package org.danieh.tmdb.domain
 import arrow.core.Either
 import org.danieh.tmdb.domain.model.Cast
 import org.danieh.tmdb.domain.model.Genre
-import org.danieh.tmdb.domain.model.Movie
 import org.danieh.tmdb.domain.model.MovieDetails
+import org.danieh.tmdb.domain.model.MoviesPage
 import org.danieh.tmdb.domain.model.Video
 
 interface NetworkService {
 
-    suspend fun getPopularMovies(): Either<NetworkError, List<Pair<Movie, List<Int>>>>
+    suspend fun getPopularMovies(page: Int): Either<NetworkError, MoviesPage>
 
     suspend fun getMovieDetails(id: Int): Either<NetworkError, MovieDetails>
 

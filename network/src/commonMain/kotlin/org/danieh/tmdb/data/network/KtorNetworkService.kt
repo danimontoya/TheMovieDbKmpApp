@@ -15,16 +15,16 @@ import org.danieh.tmdb.domain.NetworkError
 import org.danieh.tmdb.domain.NetworkService
 import org.danieh.tmdb.domain.model.Cast
 import org.danieh.tmdb.domain.model.Genre
-import org.danieh.tmdb.domain.model.Movie
 import org.danieh.tmdb.domain.model.MovieDetails
+import org.danieh.tmdb.domain.model.MoviesPage
 import org.danieh.tmdb.domain.model.Video
 
 class KtorNetworkService(
     private val client: HttpClient
 ) : NetworkService {
 
-    override suspend fun getPopularMovies(): Either<NetworkError, List<Pair<Movie, List<Int>>>> {
-        val response = client.safeGet("movie/popular?language=en-US&page=1")
+    override suspend fun getPopularMovies(page: Int): Either<NetworkError, MoviesPage> {
+        val response = client.safeGet("movie/popular?language=en-US&page=$page")
 
         return when (response.status.value) {
             200 -> response.safeReceive<NetworkMovies>()

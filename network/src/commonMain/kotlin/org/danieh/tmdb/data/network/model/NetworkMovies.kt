@@ -6,6 +6,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.danieh.tmdb.domain.model.Movie
+import org.danieh.tmdb.domain.model.MoviesPage
 
 @Serializable
 data class NetworkMovies(
@@ -51,8 +52,16 @@ data class NetworkMovie(
     val voteCount: Int
 )
 
-fun NetworkMovies.toDomain(): Either<Throwable, List<Pair<Movie, List<Int>>>> =
-    either { results.map { it.toDomain().bind() } }
+internal const val MAX_POPULAR_PAGES = 500
+
+fun NetworkMovies.toDomain(): Either<Throwable, MoviesPage> =
+    either {
+        MoviesPage(
+            page = page,
+            totalPages = minOf(totalPages, MAX_POPULAR_PAGES),
+            movies = results.map { it.toDomain().bind() }
+        )
+    }
 
 internal fun NetworkMovie.toDomain(): Either<Throwable, Pair<Movie, List<Int>>> =
     either {
