@@ -18,6 +18,8 @@ App KMP + Compose Multiplatform (Android, iOS, Desktop, Wasm) sobre TheMovieDb.
 - Los ViewModels reciben lambdas y un `DispatcherProvider`.
 - Errores con Arrow `Either`.
 - Tests con fakes escritos a mano.
+- Sin comentarios en el código (ni `//` ni KDoc). Si algo no se entiende sin comentario, mejorar los nombres o extraer una función; el porqué de un cambio va en el mensaje del commit y en la descripción del PR.
+- Endpoints de TMDB (`NetworkService`, `KtorNetworkService`, modelos de red y sus tests): seguir la skill `network-service`.
 
 ## Verificación
 - `./scripts/verify.sh`: tests de desktop + builds Android (debug/release) y desktop. Se ejecuta solo al terminar cada turno si el turno cambió algo que no sea documentación, commits incluidos (hooks `UserPromptSubmit`/`Stop` en `.claude/settings.json`, script `.claude/hooks/verify-hook.sh`; máximo 3 reintentos).
