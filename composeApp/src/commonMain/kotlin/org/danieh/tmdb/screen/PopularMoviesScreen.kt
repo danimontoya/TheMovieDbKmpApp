@@ -15,6 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.Button
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,7 +66,8 @@ fun PopularMoviesScreen(
     viewState: PopularMoviesViewState,
     onMovieClicked: (Int) -> Unit,
     onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> },
-    onWatchLaterClicked: () -> Unit = {}
+    onWatchLaterClicked: () -> Unit = {},
+    onLoadMore: () -> Unit = {}
 ) = Scaffold(
     contentWindowInsets = WindowInsets.safeDrawing,
     topBar = {
@@ -81,17 +91,37 @@ fun PopularMoviesScreen(
             movies = viewState.movies,
             onMovieClick = onMovieClicked,
             onToggleWatchLater = onToggleWatchLater,
-            contentPadding = innerPadding.plus(PaddingValues(16.dp))
+            contentPadding = innerPadding.plus(PaddingValues(16.dp)),
+            pagination = GridPagination(
+                isFirstPageLoaded = viewState.loadedPage > 0,
+                isLoadingMore = viewState.isLoadingMore,
+                isLoadMoreError = viewState.isLoadMoreError,
+                endReached = viewState.endReached,
+                onLoadMore = onLoadMore
+            )
         )
     }
 }
+
+/** Infinite scroll state for [MoviesGrid]; `null` disables loading more. */
+data class GridPagination(
+    val isFirstPageLoaded: Boolean,
+    val isLoadingMore: Boolean,
+    val isLoadMoreError: Boolean,
+    val endReached: Boolean,
+    val onLoadMore: () -> Unit
+)
+
+/** Ask for the next page once the last visible movie is this close to the end of the list. */
+private const val LOAD_MORE_THRESHOLD = 6
 
 @Composable
 fun MoviesGridAdaptive(
     movies: List<Movie>,
     onMovieClick: (Int) -> Unit,
     onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> },
-    contentPadding: PaddingValues = PaddingValues(16.dp)
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+    pagination: GridPagination? = null
 ) = BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     val maxWidth = with(LocalDensity.current) { maxWidth }
 
@@ -107,7 +137,8 @@ fun MoviesGridAdaptive(
         onMovieClick = onMovieClick,
         onToggleWatchLater = onToggleWatchLater,
         columns = columns,
-        contentPadding = contentPadding
+        contentPadding = contentPadding,
+        pagination = pagination
     )
 }
 
@@ -117,22 +148,67 @@ fun MoviesGrid(
     onMovieClick: (Int) -> Unit,
     columns: Int,
     onToggleWatchLater: (Int, Boolean) -> Unit = { _, _ -> },
-    contentPadding: PaddingValues = PaddingValues(16.dp)
-) = LazyVerticalGrid(
-    modifier = Modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(16.dp),
-    horizontalArrangement = Arrangement.spacedBy(16.dp),
-    columns = GridCells.Fixed(columns),
-    contentPadding = contentPadding,
-    content = {
-        items(movies, key = { movie -> movie.id }) { movie ->
-            MovieCard(
-                movie = movie,
-                onCardClick = { onMovieClick(movie.id) },
-                onToggleWatchLater = { isWatchLater -> onToggleWatchLater(movie.id, isWatchLater) }
-            )
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+    pagination: GridPagination? = null
+) {
+    val gridState = rememberLazyGridState()
+
+    if (pagination != null) {
+        val onLoadMore by rememberUpdatedState(pagination.onLoadMore)
+        // Restarted when a page lands or fails, so it re-checks the position even if the user does
+        // not scroll (for example, when page 1 fits on screen or a page only brought duplicates). While there is an error,
+        // only the retry button loads more, to avoid a retry loop.
+        val canLoadMore = pagination.isFirstPageLoaded && !pagination.isLoadingMore && !pagination.isLoadMoreError && !pagination.endReached
+        LaunchedEffect(gridState, movies.size, canLoadMore) {
+            if (!canLoadMore) return@LaunchedEffect
+            snapshotFlow {
+                val lastVisibleIndex = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                lastVisibleIndex >= movies.lastIndex - LOAD_MORE_THRESHOLD
+            }
+                .distinctUntilChanged()
+                .filter { it }
+                .collect { onLoadMore() }
         }
-    })
+    }
+
+    LazyVerticalGrid(
+        state = gridState,
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        columns = GridCells.Fixed(columns),
+        contentPadding = contentPadding,
+        content = {
+            items(movies, key = { movie -> movie.id }) { movie ->
+                MovieCard(
+                    movie = movie,
+                    onCardClick = { onMovieClick(movie.id) },
+                    onToggleWatchLater = { isWatchLater -> onToggleWatchLater(movie.id, isWatchLater) }
+                )
+            }
+            if (pagination != null && (pagination.isLoadingMore || pagination.isLoadMoreError)) {
+                item(key = "load_more_footer", span = { GridItemSpan(maxLineSpan) }) {
+                    LoadMoreFooter(
+                        isLoadMoreError = pagination.isLoadMoreError,
+                        onRetry = pagination.onLoadMore
+                    )
+                }
+            }
+        })
+}
+
+@Composable
+private fun LoadMoreFooter(isLoadMoreError: Boolean, onRetry: () -> Unit) =
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (isLoadMoreError) {
+            Button(onClick = onRetry) { Text(text = "Reintentar") }
+        } else {
+            CircularProgressIndicator(modifier = Modifier.size(32.dp))
+        }
+    }
 
 @Composable
 fun LoadingScreen(modifier: Modifier = Modifier.fillMaxSize()) =

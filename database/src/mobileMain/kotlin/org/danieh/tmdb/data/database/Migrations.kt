@@ -30,3 +30,14 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
         connection.execSQL("ALTER TABLE watch_later ADD COLUMN addedAt INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/**
+ * Adds `movies.popularRank`, the TMDB position of each popular movie. Movies saved before this
+ * migration get NULL, so they stay hidden from popular until page 1 is synced again; watch later
+ * and its notes live in `watch_later` and are untouched.
+ */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE movies ADD COLUMN popularRank INTEGER")
+    }
+}

@@ -22,7 +22,9 @@ data class MovieEntity(
     val title: String,
     val video: Boolean,
     val voteAverage: Double,
-    val voteCount: Int
+    val voteCount: Int,
+    /** Position in TMDB's popular list; NULL hides the movie from it. */
+    val popularRank: Int? = null
 )
 
 fun MovieWithGenres.toDomain() =
@@ -51,7 +53,7 @@ fun List<GenreEntity>.toDomain(): List<Genre> =
         Genre(id = genreEntity.genreId, name = genreEntity.name)
     }
 
-fun Movie.toDatabase() =
+fun Movie.toDatabase(popularRank: Int?) =
     MovieEntity(
         adult = adult,
         backdropPath = backdropPath,
@@ -66,5 +68,6 @@ fun Movie.toDatabase() =
         title = title,
         video = video,
         voteAverage = voteAverage,
-        voteCount = voteCount
+        voteCount = voteCount,
+        popularRank = popularRank
     )

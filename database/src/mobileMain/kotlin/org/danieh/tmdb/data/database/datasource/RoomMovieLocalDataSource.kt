@@ -16,11 +16,17 @@ class RoomMovieLocalDataSource(
     private val watchLaterDao: WatchLaterDao
 ) : MovieLocalDataSource {
 
-    override suspend fun insertMovies(movies: List<Movie>) =
-        movieDao.insertMovies(movies.map { it.toDatabase() })
+    override suspend fun insertPopularMovies(movies: List<Movie>, startRank: Int, resetRanking: Boolean) =
+        movieDao.insertPopularMovies(
+            movies = movies.mapIndexed { index, movie -> movie.toDatabase(popularRank = startRank + index) },
+            resetRanking = resetRanking
+        )
 
-    override fun getAllMovies(): Flow<List<Movie>> =
-        movieDao.getAllMovies().map { moviesWithGenres -> moviesWithGenres.map { it.toDomain() } }
+    override suspend fun clearPopularRanksFrom(rank: Int) =
+        movieDao.clearPopularRanksFrom(rank)
+
+    override fun getPopularMovies(): Flow<List<Movie>> =
+        movieDao.getPopularMovies().map { moviesWithGenres -> moviesWithGenres.map { it.toDomain() } }
 
     override fun getMovieById(id: Int): Flow<Movie?> =
         movieDao.getMovieWithGenres(id).map { movieWithGenres -> movieWithGenres?.toDomain() }

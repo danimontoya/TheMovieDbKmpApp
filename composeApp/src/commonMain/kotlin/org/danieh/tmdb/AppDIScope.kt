@@ -5,8 +5,9 @@ import org.danieh.tmdb.data.network.httpClient
 import org.danieh.tmdb.domain.scope.DatabaseScope
 import org.danieh.tmdb.domain.scope.NetworkScope
 import org.danieh.tmdb.domain.usecase.clearWatchLaterNotesUseCase
-import org.danieh.tmdb.domain.usecase.observeAllMovies
+import org.danieh.tmdb.domain.usecase.keepFirstPopularPageUseCase
 import org.danieh.tmdb.domain.usecase.observeMovieDetailsUseCase
+import org.danieh.tmdb.domain.usecase.observePopularMovies
 import org.danieh.tmdb.domain.usecase.observeWatchLaterMoviesUseCase
 import org.danieh.tmdb.domain.usecase.removeWatchLaterUseCase
 import org.danieh.tmdb.domain.usecase.syncGenresUseCase
@@ -35,10 +36,11 @@ interface AppDIScope {
             override val popularMoviesViewModelFactory: PopularMoviesViewModelFactory =
                 context(threadingScope, networkScope, databaseScope) {
                     PopularMoviesViewModelFactory(
-                        syncMoviesUseCase = { syncMoviesUseCase() },
+                        syncMoviesUseCase = { page -> syncMoviesUseCase(page) },
                         syncGenresUseCase = { syncGenresUseCase() },
-                        observeMoviesUseCase = { observeAllMovies() },
+                        observeMoviesUseCase = { observePopularMovies() },
                         toggleWatchLaterUseCase = { id, isWatchLater -> toggleWatchLaterUseCase(id, isWatchLater) },
+                        keepFirstPopularPageUseCase = { keepFirstPopularPageUseCase() },
                         dispatchers = threadingScope.dispatchers
                     )
                 }

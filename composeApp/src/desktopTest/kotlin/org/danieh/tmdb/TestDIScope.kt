@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.flowOf
 import org.danieh.tmdb.domain.DatabaseError
 import org.danieh.tmdb.domain.NetworkError
 import org.danieh.tmdb.domain.model.Movie
+import org.danieh.tmdb.domain.model.MoviesPage
 import org.danieh.tmdb.presentation.MovieDetailsViewModelFactory
 import org.danieh.tmdb.presentation.PopularMoviesViewModelFactory
 import org.danieh.tmdb.presentation.WatchLaterViewModelFactory
@@ -21,7 +22,8 @@ interface TestDIScope : AppDIScope {
     companion object {
         operator fun invoke(
             threadingScope: ThreadingScope = ThreadingScope.invoke(TestDispatcherProvider()),
-            syncMoviesUseCaseResult: Either<NetworkError, Unit> = Unit.right(),
+            syncMoviesUseCaseResult: Either<NetworkError, MoviesPage> =
+                MoviesPage(page = 1, totalPages = 1, movies = emptyList()).right(),
             syncGenresUseCaseResult: Either<NetworkError, Unit> = Unit.right(),
             observeMoviesUseCaseResult: Flow<List<Movie>> = flowOf(emptyList()),
             syncMovieDetailsUseCaseResult: Either<NetworkError, Unit> = Unit.right(),
@@ -38,6 +40,7 @@ interface TestDIScope : AppDIScope {
                     syncGenresUseCase = { syncGenresUseCaseResult },
                     observeMoviesUseCase = { observeMoviesUseCaseResult },
                     toggleWatchLaterUseCase = toggleWatchLaterUseCase,
+                    keepFirstPopularPageUseCase = { Unit.right() },
                     dispatchers = threadingScope.dispatchers
                 )
 

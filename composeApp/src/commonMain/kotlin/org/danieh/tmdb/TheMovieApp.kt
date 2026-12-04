@@ -50,7 +50,8 @@ fun TheMovieApp(
                         navController.navigate(route = MovieDetails(movieId))
                     },
                     onToggleWatchLater = viewModel::onToggleWatchLater,
-                    onWatchLaterClicked = { navController.navigate(route = WatchLater) }
+                    onWatchLaterClicked = { navController.navigate(route = WatchLater) },
+                    onLoadMore = viewModel::onLoadMore
                 )
             }
             composable<MovieDetails> {

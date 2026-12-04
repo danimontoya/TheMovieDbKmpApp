@@ -9,8 +9,9 @@ import org.danieh.tmdb.domain.model.Movie
 internal class FailingMovieLocalDataSource : MovieLocalDataSource {
     private fun fail(): Nothing = throw IllegalStateException("disk I/O error")
 
-    override suspend fun insertMovies(movies: List<Movie>) = fail()
-    override fun getAllMovies(): Flow<List<Movie>> = flowOf(emptyList())
+    override suspend fun insertPopularMovies(movies: List<Movie>, startRank: Int, resetRanking: Boolean) = fail()
+    override suspend fun clearPopularRanksFrom(rank: Int) = fail()
+    override fun getPopularMovies(): Flow<List<Movie>> = flowOf(emptyList())
     override fun getMovieById(id: Int): Flow<Movie?> = flowOf(null)
     override suspend fun updateMovie(id: Int, runtime: Int) = fail()
     override suspend fun setWatchLater(id: Int, isWatchLater: Boolean) = fail()
