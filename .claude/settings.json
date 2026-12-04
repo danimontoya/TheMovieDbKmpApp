@@ -42,9 +42,28 @@
       "Bash(git push *:main*)",
       "Bash(git push *--delete*)",
       "Bash(git push * :*)"
+    ],
+    "ask": [
+      "Edit(./scripts/**)",
+      "Edit(./.claude/**)",
+      "Edit(./.github/**)",
+      "Edit(./gradle/**)",
+      "Edit(**/*.gradle.kts)",
+      "Edit(./gradle.properties)"
     ]
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-branch.sh"
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [
